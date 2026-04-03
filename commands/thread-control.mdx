@@ -1,0 +1,93 @@
+---
+title: "Thread Control Commands"
+description: "View and switch between threads during a debugging session"
+---
+
+The thread control commands let you inspect all threads in the current process and switch the debug console's active context to a different thread.
+
+## Commands
+
+<AccordionGroup>
+  <Accordion title="th[read]">
+    Show all threads in the current process, including their thread number, status, and current location.
+
+    ```console
+    (rdbg) thread
+    #0  #<Thread:0x000... (irb)> (sleep) target.rb:5
+    #1  #<Thread:0x000... worker> (run)   target.rb:12
+    #2  #<Thread:0x000... logger> (sleep) lib/logger.rb:88
+    => #3  #<Thread:0x000... main>   (run)   target.rb:20   <- current thread
+    ```
+
+    The arrow (`=>`) marks the thread the debug console is currently attached to. Thread numbers are assigned sequentially as threads are created.
+  </Accordion>
+
+  <Accordion title="th[read] <thnum>">
+    Switch the debug console to the thread identified by `<thnum>`. After switching, all evaluation commands (`p`, `pp`, `eval`) and frame commands (`frame`, `up`, `down`, `backtrace`) operate in the context of the selected thread.
+
+    ```console
+    (rdbg) thread 1
+    # switched to thread #1
+
+    (rdbg) backtrace
+    =>#0  Object#work at target.rb:12
+      #1  <main> at target.rb:3
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Cross-reference: `i[nfo] th[reads]`
+
+The `i[nfo] th` command (or `i[nfo] threads`) produces the same output as `th[read]`. Use whichever form you prefer.
+
+```console
+(rdbg) info th
+#0  #<Thread:0x000...> (sleep) target.rb:5
+=> #1  #<Thread:0x000...> (run)   target.rb:20   <- current thread
+```
+
+See the [Information commands](/commands/information) page for the full `info` command reference.
+
+## Thread numbering
+
+Thread numbers are assigned by the debugger in the order threads are first observed. They are stable within a session but may differ across runs. Always use `th[read]` to list current threads and confirm numbers before switching.
+
+## Example: multiple threads
+
+```ruby
+require 'debug'
+
+threads = 3.times.map do |i|
+  Thread.new do
+    sleep 1
+    puts "Thread #{i} done"
+  end
+end
+
+binding.break   # stop here with all threads running
+threads.each(&:join)
+```
+
+```console
+(rdbg) thread
+#0  #<Thread:0x0000... (irb)> (sleep) target.rb:4
+#1  #<Thread:0x0000...>       (sleep) target.rb:6
+#2  #<Thread:0x0000...>       (sleep) target.rb:6
+=> #3  #<Thread:0x0000...>    (run)   target.rb:10   <- current thread
+
+(rdbg) thread 1
+# switched to thread #1
+
+(rdbg) backtrace
+=>#0  Kernel#sleep at target.rb:6
+  #1  block in <main> at target.rb:4
+
+(rdbg) thread 3
+# switched back to main thread
+```
+
+## Ractor support
+
+<Note>
+  Ractor support is currently a work in progress. The README notes it as TODO. Thread control commands operate on threads only; Ractors are not yet listed or switchable through `th[read]`.
+</Note>

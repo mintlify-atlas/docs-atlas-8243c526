@@ -1,0 +1,117 @@
+---
+title: "binding.break"
+description: "API reference for the binding.break method and its keyword arguments"
+---
+
+`binding.break` sets a programmatic breakpoint in your source code. When execution reaches the call, the debugger suspends the program and opens the debug console — similar to how `binding.pry` and `binding.irb` work, but using debug.rb.
+
+```ruby
+require 'debug'
+
+binding.break   # program suspends here
+```
+
+## Aliases
+
+`binding.break` has two aliases that behave identically:
+
+<CardGroup cols={3}>
+  <Card title="binding.b" icon="b">
+    Shorthand alias, equivalent to `binding.break`.
+  </Card>
+  <Card title="debugger" icon="bug">
+    `Kernel#debugger` — available globally without a binding receiver.
+  </Card>
+  <Card title="Kernel#bb" icon="terminal">
+    Available when the `RUBY_DEBUG_BB` environment variable is set.
+  </Card>
+</CardGroup>
+
+```ruby
+binding.break   # all three are equivalent
+binding.b
+debugger
+```
+
+To enable `Kernel#bb`:
+
+```bash
+RUBY_DEBUG_BB=1 ruby target.rb
+```
+
+## Keyword arguments
+
+`binding.break` accepts two optional keyword arguments that let you run debug commands automatically when the breakpoint is hit.
+
+<ParamField body="do" type="string">
+  A debug command (or commands) to execute when the breakpoint is hit. After running the command, execution **continues automatically** — the program does not stop at this breakpoint.
+
+  Use `\n` or `;;` to separate multiple commands.
+</ParamField>
+
+<ParamField body="pre" type="string">
+  A debug command (or commands) to execute when the breakpoint is hit. After running the command, execution **remains suspended** — the debug console opens as normal.
+
+  Use `\n` or `;;` to separate multiple commands.
+</ParamField>
+
+## Examples
+
+### `do:` — run a command and continue
+
+Use `do:` when you want to collect information or register a watch breakpoint without stopping each time:
+
+```ruby
+def initialize
+  @a = 1
+  binding.b do: 'info \n watch @a'
+end
+```
+
+When `initialize` is called, the debugger runs the `info` command, registers a watch breakpoint on `@a`, then immediately continues execution without pausing.
+
+You can separate multiple commands with `;;` as well:
+
+```ruby
+binding.b do: 'info ;; watch @a'
+```
+
+### `pre:` — run a command then stop
+
+Use `pre:` when you want to evaluate something before the debug console opens:
+
+```ruby
+def foo
+  binding.b pre: 'p bar()'
+  # ...
+end
+```
+
+Each time execution reaches this line, the debugger calls `bar()` and prints the result with `p`, then suspends and opens the console. This lets you observe changing values at a breakpoint without typing the evaluation command manually each time.
+
+## How command separation works
+
+Both `do:` and `pre:` accept multiple commands in a single string. Commands are separated by either:
+
+- `\n` (newline character)
+- `;;` (double semicolon)
+
+```ruby
+binding.b do: 'info ;; watch @a'
+binding.b pre: "p bar() \n p baz()"
+```
+
+## Differences from `binding.pry` and `binding.irb`
+
+<AccordionGroup>
+  <Accordion title="Compared to binding.pry">
+    `binding.pry` requires the `pry` gem and opens a Pry REPL. `binding.break` uses debug.rb, which is included in the Ruby standard library from Ruby 3.1. `binding.break` also supports remote debugging, recording/replay, and the `do:` and `pre:` keyword arguments.
+  </Accordion>
+  <Accordion title="Compared to binding.irb">
+    `binding.irb` opens an IRB session at the breakpoint but does not provide debug commands such as `step`, `next`, `break`, or `watch`. `binding.break` opens the full debug console, which provides both expression evaluation and all debug commands. If you prefer IRB as your console, you can enable it with `config set irb_console 1` or the `RUBY_DEBUG_IRB_CONSOLE` environment variable.
+  </Accordion>
+</AccordionGroup>
+
+<Note>
+  Calling `binding.break` has no effect if the debug session is not active (i.e., if `require 'debug'` was not loaded). The method returns `self` immediately in that case.
+</Note>

@@ -1,0 +1,152 @@
+---
+title: "binding.break"
+description: "Pause execution at a specific line using binding.break"
+---
+
+`binding.break` inserts a breakpoint directly into your source code. When Ruby reaches that line, the debugger suspends execution and opens the debug console. This is similar to how `binding.pry` and `binding.irb` work.
+
+## Aliases
+
+`binding.break` has two aliases that behave identically:
+
+- `binding.b`
+- `debugger`
+
+## Basic usage
+
+<Steps>
+  <Step title="Add require 'debug' at the top of your file">
+    ```ruby
+    require 'debug'
+    ```
+  </Step>
+  <Step title="Place binding.break where you want to pause">
+    ```ruby
+    require 'debug'
+
+    a = 1
+    b = 2
+    binding.break   # execution pauses here
+    c = 3
+    d = 4
+    binding.break   # execution pauses here again
+    p [a, b, c, d]
+    ```
+  </Step>
+  <Step title="Run the program normally">
+    ```bash
+    ruby target.rb
+    ```
+
+    The debugger opens at the first `binding.break` you inserted:
+
+    ```console
+    DEBUGGER: Session start (pid: 7604)
+    [1, 10] in target.rb
+          1| require 'debug'
+          2|
+          3| a = 1
+          4| b = 2
+    =>    5| binding.break                 # Now you can see it stops at this line
+          6| c = 3
+          7| d = 4
+          8| binding.break
+          9| p [a, b, c, d]
+         10|
+    =>#0    <main> at target.rb:5
+
+    (rdbg) info locals                     # You can show local variables
+    =>#0    <main> at target.rb:5
+    %self => main
+    a => 1
+    b => 2
+    c => nil
+    d => nil
+
+    (rdbg) continue                        # Continue the execution
+    [3, 11] in target.rb
+          3| a = 1
+          4| b = 2
+          5| binding.break
+          6| c = 3
+          7| d = 4
+    =>    8| binding.break                 # Again the program stops here
+          9| p [a, b, c, d]
+         10|
+         11| __END__
+    =>#0    <main> at target.rb:8
+
+    (rdbg) info locals                     # And you can see the updated local variables
+    =>#0    <main> at target.rb:8
+    %self => main
+    a => 1
+    b => 2
+    c => 3
+    d => 4
+
+    (rdbg) continue
+    [1, 2, 3, 4]
+    ```
+  </Step>
+</Steps>
+
+## Keyword arguments
+
+`binding.break` (and `binding.b`) accept two optional keyword arguments that let you run debug commands automatically when the breakpoint is hit.
+
+### do: — run a command and continue
+
+When `do:` is specified, the debugger suspends the program, runs the given debug command, then **continues automatically** without waiting for input. This is useful when you want to collect information or set up watch breakpoints without stopping the program.
+
+```ruby
+def initialize
+  @a = 1
+  binding.b do: 'info \n watch @a'
+end
+```
+
+In this example, the `info` command runs (showing the current frame's locals and instance variables) and then a watch breakpoint is registered for `@a`. The program then resumes immediately.
+
+<Tip>
+  Separate multiple commands with `;;` or `\n` in the string passed to `do:` or `pre:`.
+</Tip>
+
+### pre: — run a command before suspending
+
+When `pre:` is specified, the debugger suspends the program, runs the given debug command, then **keeps the program suspended** and shows the normal debug prompt. This is useful when you want to evaluate something before you start interacting with the console.
+
+```ruby
+def foo
+  binding.b pre: 'p bar()'
+  ...
+end
+```
+
+In this example, `bar()` is called and its return value is printed every time the program stops at that line, before the interactive prompt appears.
+
+### Separating multiple commands
+
+Use `;;` or `\n` (a literal backslash-n in the string) to chain multiple debug commands in a single `do:` or `pre:` value:
+
+<CodeGroup>
+
+```ruby Using ;;
+binding.b do: 'info ;; watch @counter'
+```
+
+```ruby Using \n
+binding.b do: 'info \n watch @counter'
+```
+
+</CodeGroup>
+
+## Summary
+
+<AccordionGroup>
+  <Accordion title="binding.break vs binding.b vs debugger">
+    All three are equivalent. `binding.break` is the canonical name. `binding.b` is a shorter alias. `debugger` is provided for familiarity with other debuggers.
+  </Accordion>
+  <Accordion title="When to use do: vs pre:">
+    Use `do:` when you want the program to keep running after a command (for example, to register a watch breakpoint silently). Use `pre:` when you want to run a command but then stop and interact with the console.
+  </Accordion>
+</AccordionGroup>

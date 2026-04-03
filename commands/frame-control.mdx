@@ -1,0 +1,87 @@
+---
+title: "Frame Control Commands"
+description: "Navigate the call stack and evaluate expressions in different stack frames."
+---
+
+Frame control commands let you move up and down the call stack and evaluate expressions in the context of any frame — not just the current one.
+
+## Commands
+
+### `f[rame]`
+
+Show the current frame.
+
+```console
+(rdbg) frame
+=>#0    Foo#forth_call(num1=20, num2=10) at target.rb:20
+```
+
+### `f[rame] <framenum>`
+
+Switch to the frame numbered `<framenum>`. After switching, all evaluation commands (`p`, `pp`, `eval`, `info`) run in the context of that frame.
+
+```console
+(rdbg) frame 2
+  #2    Foo#third_call_with_block at target.rb:15
+```
+
+### `up`
+
+Move to the next frame up (the caller).
+
+```console
+(rdbg) up
+  #1    block {|ten=10|} in Foo#second_call at target.rb:8
+```
+
+### `down`
+
+Move to the next frame down (the callee).
+
+```console
+(rdbg) down
+=>#0    Foo#forth_call(num1=20, num2=10) at target.rb:20
+```
+
+## Frame numbers
+
+Frame numbers are shown in the backtrace output. `#0` is always the innermost (currently executing) frame. Higher numbers are callers further up the stack.
+
+```console
+(rdbg) bt
+=>#0    Foo#forth_call(num1=20, num2=10) at target.rb:20 #=> 30
+  #1    block {|ten=10|} in second_call at target.rb:8
+  #2    Foo#third_call_with_block at target.rb:15
+  #3    Foo#second_call(num=20) at target.rb:7
+  #4    Foo#first_call at target.rb:3
+  #5    <main> at target.rb:23
+```
+
+## Inspecting variables in a different frame
+
+After switching frames, use `info`, `p`, `pp`, or `eval` as normal — they run against the selected frame's bindings.
+
+```console
+(rdbg) frame 3
+  #3    Foo#second_call(num=20) at target.rb:7
+
+(rdbg) info locals
+%self => #<Foo:0x0000...>
+num => 20
+
+(rdbg) p num
+20
+
+(rdbg) frame 0
+=>#0    Foo#forth_call(num1=20, num2=10) at target.rb:20
+
+(rdbg) info locals
+%self => #<Foo:0x0000...>
+%return => 30
+num1 => 20
+num2 => 10
+```
+
+<Tip>
+  Use `up` and `down` for quick navigation, and `frame <n>` when you need to jump directly to a specific level. The `bt` output always shows available frame numbers.
+</Tip>

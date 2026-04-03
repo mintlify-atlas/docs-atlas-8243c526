@@ -1,0 +1,182 @@
+---
+title: "Information Commands"
+description: "Inspect local variables, instance variables, constants, source code, and program state."
+---
+
+Information commands let you examine the state of your program at any breakpoint — variables, the call stack, source code, and available methods.
+
+## Backtrace
+
+### `bt` / `backtrace`
+
+Show the full call stack (backtrace).
+
+```console
+(rdbg) bt
+=>#0    Foo#forth_call(num1=20, num2=10) at target.rb:20 #=> 30
+  #1    block {|ten=10|} in second_call at target.rb:8
+  #2    Foo#third_call_with_block at target.rb:15
+  #3    Foo#second_call(num=20) at target.rb:7
+  #4    Foo#first_call at target.rb:3
+  #5    <main> at target.rb:23
+```
+
+Variants:
+
+| Command | Description |
+|---------|-------------|
+| `bt <num>` | Show only the first `<num>` frames |
+| `bt /regexp/` | Show only frames matching the regexp |
+| `bt <num> /regexp/` | Combine limit and filter |
+
+```console
+(rdbg) bt 3
+(rdbg) bt /Foo/
+(rdbg) bt 5 /second/
+```
+
+## Source listing
+
+### `l[ist]`
+
+Show source code around the current line. Calling `list` again shows the next lines.
+
+```console
+(rdbg) list
+[1, 10] in target.rb
+      1| a = 1
+      2| b = 2
+=>    3| c = 3
+      4| d = 4
+      5| p [a, b, c, d]
+```
+
+| Command | Description |
+|---------|-------------|
+| `l` / `list` | Show current location; repeat to advance |
+| `l -` | Show the preceding lines |
+| `l <start>` | Show from line `<start>` |
+| `l <start>-<end>` | Show lines `<start>` to `<end>` |
+
+### `whereami`
+
+Show the current frame with surrounding source code (similar to `list` but always re-centers on the current line).
+
+```console
+(rdbg) whereami
+```
+
+### `edit` / `edit <file>`
+
+Open the current file (or a specified file) in your editor. Uses the `RUBY_DEBUG_EDITOR` or `EDITOR` environment variable.
+
+```console
+(rdbg) edit
+(rdbg) edit lib/foo.rb
+```
+
+<Note>
+  The edited file is **not** automatically reloaded into the running process.
+</Note>
+
+## Variable inspection
+
+### `i[nfo]`
+
+Show all variables in scope for the current frame: local variables, instance variables, and accessible constants.
+
+```console
+(rdbg) info
+=>#0    <main> at target.rb:5
+%self => main
+a => 1
+b => 2
+c => 3
+d => 4
+```
+
+### Sub-commands
+
+| Command | Description |
+|---------|-------------|
+| `info l` / `info locals` | Local variables (includes `%self` and `_return`) |
+| `info i` / `info ivars` | Instance variables of `self`; `info ivars <expr>` for another object |
+| `info c` / `info consts` | Accessible constants; `info consts <expr>` for a class/module |
+| `info g` / `info globals` | Global variables |
+| `info th` / `info threads` | All threads (same as `thread`) |
+| `info b` / `info breakpoints` | All breakpoints and watchpoints |
+
+Filter any sub-command with a regexp:
+
+```console
+(rdbg) info locals /count/
+(rdbg) info ivars /@user/
+```
+
+## Object outline
+
+### `o[utline]` / `ls`
+
+Show available methods, constants, local variables, and instance variables in the current scope.
+
+```console
+(rdbg) outline
+(rdbg) ls
+```
+
+### `o[utline] <expr>` / `ls <expr>`
+
+Show methods and instance variables of the given object. For classes/modules, also lists constants.
+
+```console
+(rdbg) ls @user
+(rdbg) outline String
+```
+
+## Display expressions
+
+### `display <expr>`
+
+Print the result of `<expr>` every time execution pauses.
+
+```console
+(rdbg) display @count
+```
+
+### `display`
+
+Show all current display expressions and their current values.
+
+### `undisplay`
+
+Remove all display expressions.
+
+### `undisplay <displaynum>`
+
+Remove a specific display expression by number.
+
+```console
+(rdbg) undisplay 0
+```
+
+## Full example
+
+```console
+(rdbg) info locals
+=>#0    Foo#forth_call(num1=20, num2=10) at target.rb:20 #=> 30
+%self => #<Foo:0x00007f92831016d0 @ivar1=10, @ivar2=20>
+%return => 30
+num1 => 20
+num2 => 10
+@ivar1 => 10
+@ivar2 => 20
+
+(rdbg) bt 3
+=>#0    Foo#forth_call(num1=20, num2=10) at target.rb:20 #=> 30
+  #1    block {|ten=10|} in second_call at target.rb:8
+  #2    Foo#third_call_with_block at target.rb:15
+
+(rdbg) ls @user
+Foo::Bar < Object
+instance variables: @ivar1, @ivar2
+```

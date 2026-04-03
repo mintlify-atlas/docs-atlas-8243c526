@@ -1,0 +1,126 @@
+---
+title: "Initial Scripts"
+description: "Automate debugger setup with initialization scripts loaded at session start"
+---
+
+Initial scripts let you pre-configure the debugger with breakpoints, settings, and commands so you don't have to type them every time you start a session.
+
+<Note>
+  Initial scripts run at the first stop — before the REPL is handed to you. Commands in `~/.rdbgrc` execute in the same way as if you typed them at the `(rdbg)` prompt at that moment.
+</Note>
+
+---
+
+## ~/.rdbgrc
+
+If a `~/.rdbgrc` file exists, debug.rb loads it as a sequence of debug commands at the start of each session.
+
+```console
+# ~/.rdbgrc
+break MyClass#my_method
+config set log_level INFO
+config set show_src_lines 15
+config set no_color true
+```
+
+The file accepts any command you can type at the `(rdbg)` prompt — one command per line.
+
+<Tip>
+  Use `~/.rdbgrc` to set your preferred display options and add breakpoints you always want active.
+</Tip>
+
+---
+
+## ~/.rdbgrc.rb
+
+If a `~/.rdbgrc.rb` file exists, debug.rb loads it as a Ruby script at the start of each session.
+
+```ruby
+# ~/.rdbgrc.rb
+# Runs as a Ruby script — full Ruby syntax available
+puts "Debugger loaded. PID: #{Process.pid}"
+```
+
+Both `~/.rdbgrc` and `~/.rdbgrc.rb` are loaded when present; they serve complementary purposes. Use `~/.rdbgrc` for debug commands and `~/.rdbgrc.rb` for Ruby-level setup.
+
+---
+
+## Loading a custom init script
+
+There are three ways to specify a custom initialization script instead of (or in addition to) `~/.rdbgrc`.
+
+<Steps>
+  <Step title="Use the RUBY_DEBUG_INIT_SCRIPT environment variable">
+    Set `RUBY_DEBUG_INIT_SCRIPT` to the path of a file containing debug commands. This file is loaded at the first stop.
+
+    ```bash
+    RUBY_DEBUG_INIT_SCRIPT=./project_debug.rdbg rdbg target.rb
+    ```
+
+    ```console
+    # project_debug.rdbg
+    break app/models/user.rb:45
+    break OrdersController#create
+    config set show_frames 5
+    ```
+  </Step>
+
+  <Step title="Use the rdbg -x flag">
+    The `-x` flag (or `--init-script=FILE`) works like gdb's `-x` option. Pass a file of debug commands to execute at the first stop.
+
+    ```bash
+    rdbg -x ./project_debug.rdbg target.rb
+    rdbg --init-script=./project_debug.rdbg target.rb
+    ```
+  </Step>
+
+  <Step title="Use RUBY_DEBUG_COMMANDS for inline commands">
+    Set `RUBY_DEBUG_COMMANDS` to one or more debug commands separated by `;;`. These run at the first stop, just like an init script.
+
+    ```bash
+    RUBY_DEBUG_COMMANDS="break 42;;config set log_level DEBUG" rdbg target.rb
+    ```
+
+    You can also chain multiple commands from the `rdbg` CLI with repeated `-e` flags:
+
+    ```bash
+    rdbg -e "break 42" -e "config set log_level DEBUG" target.rb
+    ```
+  </Step>
+</Steps>
+
+---
+
+## Skipping init files
+
+Use `--no-rc` (or set `RUBY_DEBUG_NO_RC=true`) to skip loading both `~/.rdbgrc` and `~/.rdbgrc.rb`.
+
+```bash
+rdbg --no-rc target.rb
+RUBY_DEBUG_NO_RC=true rdbg target.rb
+```
+
+This is useful when you want a clean session without any personal configuration, for example when reproducing a bug report.
+
+---
+
+## Example ~/.rdbgrc
+
+A practical `~/.rdbgrc` that configures the session and sets a persistent breakpoint:
+
+```console
+# Display settings
+config set show_src_lines 15
+config set show_frames 5
+config set use_short_path true
+
+# Set a breakpoint that is always active
+break MyApp::Router#dispatch
+
+# Enable debug log level for verbose output
+config set log_level DEBUG
+```
+
+<Note>
+  To use IRB as your default console in every session, add `config set irb_console 1` to your `~/.rdbgrc`.
+</Note>

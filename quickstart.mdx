@@ -1,80 +1,243 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Quick start"
+description: "Set your first breakpoint and start debugging"
 ---
 
-## Get started in three steps
+This guide walks you through a complete debug session using a small Ruby script. Choose the approach that fits your situation.
 
-Get your documentation site running locally and make your first customization.
+<Tabs>
+  <Tab title="binding.break">
+    Use `binding.break` when you can modify the source code and want to set exact breakpoints inline.
 
-### Step 1: Set up your local environment
+    <Steps>
+      <Step title="Write a program with breakpoints">
+        Add `require 'debug'` at the top and place `binding.break` (or its alias `binding.b`) on the lines where you want execution to pause.
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+        ```ruby
+        require 'debug'
 
-### Step 2: Deploy your changes
+        a = 1
+        b = 2
+        binding.break                          # Program will stop here
+        c = 3
+        d = 4
+        binding.break                          # Program will stop here
+        p [a, b, c, d]
+        ```
+      </Step>
+      <Step title="Run the program normally">
+        Run with `ruby` as you normally would. The debugger starts automatically.
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+        ```bash
+        ruby target.rb
+        ```
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+        The program suspends at the first `binding.break` and shows the debug console:
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+        ```console
+        DEBUGGER: Session start (pid: 7604)
+        [1, 10] in target.rb
+              1| require 'debug'
+              2|
+              3| a = 1
+              4| b = 2
+        =>    5| binding.break                 # Now you can see it stops at this line
+              6| c = 3
+              7| d = 4
+              8| binding.break
+              9| p [a, b, c, d]
+             10|
+        =>#0    <main> at target.rb:5
 
-### Step 3: Go live
+        (rdbg)
+        ```
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+        The `=>` arrow marks the current line. `=>#0` shows the current frame.
+      </Step>
+      <Step title="Inspect local variables">
+        At the `(rdbg)` prompt, run `info locals` to see all local variables in the current frame:
 
-## Next steps
+        ```console
+        (rdbg) info locals                     # You can show local variables
+        =>#0    <main> at target.rb:5
+        %self => main
+        a => 1
+        b => 2
+        c => nil
+        d => nil
+        ```
 
-Now that you have your docs running, explore these key features:
+        Variables `c` and `d` are `nil` because execution has not reached those assignments yet.
+      </Step>
+      <Step title="Continue to the next breakpoint">
+        Run `continue` (or `c`) to resume execution until the next breakpoint:
 
-<CardGroup cols={2}>
+        ```console
+        (rdbg) continue                        # Continue the execution
+        [3, 11] in target.rb
+              3| a = 1
+              4| b = 2
+              5| binding.break
+              6| c = 3
+              7| d = 4
+        =>    8| binding.break                 # Again the program stops here
+              9| p [a, b, c, d]
+             10|
+             11| __END__
+        =>#0    <main> at target.rb:8
+        ```
+      </Step>
+      <Step title="Inspect variables again and finish">
+        Run `info locals` again to see the updated state, then `continue` to finish:
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+        ```console
+        (rdbg) info locals                     # And you can see the updated local variables
+        =>#0    <main> at target.rb:8
+        %self => main
+        a => 1
+        b => 2
+        c => 3
+        d => 4
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+        (rdbg) continue
+        [1, 2, 3, 4]
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab title="rdbg command">
+    Use the `rdbg` command when you do not want to modify the source code. The debugger launches first and lets you set breakpoints interactively before running.
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+    <Steps>
+      <Step title="Write a program (no modification needed)">
+        ```ruby
+        a = 1
+        b = 2
+        c = 3
+        d = 4
+        p [a, b, c, d]
+        ```
+      </Step>
+      <Step title="Launch with rdbg">
+        Run `rdbg target.rb` instead of `ruby target.rb`:
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+        ```bash
+        rdbg target.rb                       # run like `ruby target.rb`
+        ```
 
-</CardGroup>
+        The debugger suspends at the first line:
 
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+        ```console
+        DEBUGGER: Session start (pid: 7656)
+        [1, 7] in target.rb
+        =>    1| a = 1
+              2| b = 2
+              3| c = 3
+              4| d = 4
+              5| p [a, b, c, d]
+              6|
+              7| __END__
+        =>#0    <main> at target.rb:1
+
+        (rdbg)
+        ```
+      </Step>
+      <Step title="Set breakpoints">
+        Use the `break` command (or `b` for short) to register breakpoints by line number:
+
+        ```console
+        (rdbg) break 3                         # set breakpoint at line 3
+        #0  BP - Line  /mnt/c/ko1/src/rb/ruby-debug/target.rb:3 (line)
+
+        (rdbg) b 5                             # set breakpoint at line 5
+        #1  BP - Line  /mnt/c/ko1/src/rb/ruby-debug/target.rb:5 (line)
+
+        (rdbg) break                           # show all registered breakpoints
+        #0  BP - Line  /mnt/c/ko1/src/rb/ruby-debug/target.rb:3 (line)
+        #1  BP - Line  /mnt/c/ko1/src/rb/ruby-debug/target.rb:5 (line)
+        ```
+      </Step>
+      <Step title="Continue and inspect">
+        Run `continue` to run to the first breakpoint, then inspect with `info`:
+
+        ```console
+        (rdbg) continue
+        [1, 7] in target.rb
+              1| a = 1
+              2| b = 2
+        =>    3| c = 3
+              4| d = 4
+              5| p [a, b, c, d]
+              6|
+              7| __END__
+        =>#0    <main> at target.rb:3
+
+        Stop by #0  BP - Line  /mnt/c/ko1/src/rb/ruby-debug/target.rb:3 (line)
+
+        (rdbg) info
+        =>#0    <main> at target.rb:3
+        %self => main
+        a => 1
+        b => 2
+        c => nil
+        d => nil
+        ```
+      </Step>
+      <Step title="Continue to the second breakpoint and finish">
+        ```console
+        (rdbg) continue
+        [1, 7] in target.rb
+              1| a = 1
+              2| b = 2
+              3| c = 3
+              4| d = 4
+        =>    5| p [a, b, c, d]
+              6|
+              7| __END__
+        =>#0    <main> at target.rb:5
+
+        Stop by #1  BP - Line  /mnt/c/ko1/src/rb/ruby-debug/target.rb:5 (line)
+
+        (rdbg) info
+        =>#0    <main> at target.rb:5
+        %self => main
+        a => 1
+        b => 2
+        c => 3
+        d => 4
+
+        (rdbg) continue
+        [1, 2, 3, 4]
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Key commands used in this session
+
+| Command | Short form | What it does |
+|---------|------------|--------------|
+| `info locals` | `i l` | Show local variables in the current frame |
+| `info` | `i` | Show local variables, instance variables, and constants |
+| `continue` | `c` | Resume execution until the next breakpoint |
+| `break <line>` | `b <line>` | Set a breakpoint at the given line in the current file |
+| `break` | `b` | List all registered breakpoints |
+| `backtrace` | `bt` | Show the call stack |
+
+## Evaluating expressions
+
+Any input at the `(rdbg)` prompt that is not a recognized debug command is evaluated as a Ruby expression and printed with `pp`. For example:
+
+```console
+(rdbg) a + b
+3
+(rdbg) [a, b, c, d]
+[1, 2, 3, 4]
+```
+
+Use `p <expr>` or `pp <expr>` explicitly to avoid ambiguity with single-letter variable names (`i`, `b`, `n`, `c` are all debug commands).
+
+<Tip>
+  When running under `rdbg`, press Ctrl-C at any point during execution to suspend the program and enter the debug console. This is useful for inspecting what the program is doing without setting a breakpoint in advance.
+</Tip>

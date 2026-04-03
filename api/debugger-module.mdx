@@ -1,0 +1,252 @@
+---
+title: "DEBUGGER__ Module"
+description: "Programmatic API for starting and configuring debug sessions from Ruby code"
+---
+
+After loading `require 'debug/session'`, the `DEBUGGER__` module exposes methods for starting and opening debug sessions directly from your application code. This is useful when you want to embed debugger configuration in your program rather than relying on environment variables or command-line flags.
+
+<Note>
+  Place these calls at the very beginning of your application, before any other application code runs, to ensure the debugger is active from the start of execution.
+</Note>
+
+## Methods
+
+<CardGroup cols={2}>
+  <Card title="DEBUGGER__.start" icon="play">
+    Start a debug session with a local console.
+  </Card>
+  <Card title="DEBUGGER__.open" icon="network-wired">
+    Open a debug port. Uses a UNIX domain socket unless TCP is configured.
+  </Card>
+  <Card title="DEBUGGER__.open_unix" icon="plug">
+    Open a debug port with a UNIX domain socket.
+  </Card>
+  <Card title="DEBUGGER__.open_tcp" icon="globe">
+    Open a debug port with TCP/IP.
+  </Card>
+</CardGroup>
+
+### `DEBUGGER__.start(**kw)`
+
+Starts a debug session with a local console. Equivalent to running `rdbg` directly.
+
+If the `open` configuration key is set, this delegates to `DEBUGGER__.open` instead.
+
+### `DEBUGGER__.open(**kw)`
+
+Opens a remote debug port. Without TCP configuration, uses a UNIX domain socket. If a `port` is provided (or the `open` configuration is set to `chrome`), opens a TCP/IP port instead.
+
+### `DEBUGGER__.open_unix(**kw)`
+
+Opens a remote debug port using a UNIX domain socket. Equivalent to `rdbg --open` without `--port`.
+
+### `DEBUGGER__.open_tcp(**kw)`
+
+Opens a remote debug port using TCP/IP. Requires a `port` argument.
+
+## Example
+
+The following example from the README shows how to start a debug session with configuration specified inline:
+
+```ruby
+require 'debug/session'
+DEBUGGER__.start(no_color: true,    # disable colorize
+                 log_level: 'INFO') # Change log_level to INFO
+
+# ... your application code
+```
+
+## Keyword arguments
+
+All keyword arguments correspond to keys in `CONFIG_SET` defined in `lib/debug/config.rb`. Environment variable equivalents are shown for each option.
+
+### UI options
+
+<AccordionGroup>
+  <Accordion title="log_level">
+    <ParamField body="log_level" type="string" default="WARN">
+      Log level, same as Ruby's `Logger`. Valid values: `UNKNOWN`, `FATAL`, `ERROR`, `WARN`, `INFO`, `DEBUG`.
+
+      Environment variable: `RUBY_DEBUG_LOG_LEVEL`
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="no_color">
+    <ParamField body="no_color" type="boolean" default="false">
+      Disable colorized output in the debug console.
+
+      Environment variable: `RUBY_DEBUG_NO_COLOR`
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="show_src_lines">
+    <ParamField body="show_src_lines" type="integer" default="10">
+      Number of source lines to show at a breakpoint.
+
+      Environment variable: `RUBY_DEBUG_SHOW_SRC_LINES`
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="show_frames">
+    <ParamField body="show_frames" type="integer" default="2">
+      Number of frames to show at a breakpoint.
+
+      Environment variable: `RUBY_DEBUG_SHOW_FRAMES`
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="use_short_path">
+    <ParamField body="use_short_path" type="boolean" default="false">
+      Show shortened paths (e.g. `$(Gem)/foo.rb`) in output.
+
+      Environment variable: `RUBY_DEBUG_USE_SHORT_PATH`
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="no_sigint_hook">
+    <ParamField body="no_sigint_hook" type="boolean" default="false">
+      Do not suspend on `SIGINT`.
+
+      Environment variable: `RUBY_DEBUG_NO_SIGINT_HOOK`
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="no_reline">
+    <ParamField body="no_reline" type="boolean" default="false">
+      Do not use the Reline library for console input.
+
+      Environment variable: `RUBY_DEBUG_NO_RELINE`
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="irb_console">
+    <ParamField body="irb_console" type="boolean" default="false">
+      Use IRB as the debug console.
+
+      Environment variable: `RUBY_DEBUG_IRB_CONSOLE`
+    </ParamField>
+  </Accordion>
+</AccordionGroup>
+
+### Boot options
+
+<AccordionGroup>
+  <Accordion title="nonstop">
+    <ParamField body="nonstop" type="boolean" default="false">
+      Start in nonstop mode. The debugger is active but does not suspend at the beginning of the program. Useful with `DEBUGGER__.open` to open a remote port without halting execution.
+
+      Environment variable: `RUBY_DEBUG_NONSTOP`
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="init_script">
+    <ParamField body="init_script" type="string">
+      Path to a file containing debug commands to execute at the first stop.
+
+      Environment variable: `RUBY_DEBUG_INIT_SCRIPT`
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="commands">
+    <ParamField body="commands" type="string">
+      Debug commands to run at the first stop. Separate multiple commands with `;;`.
+
+      Environment variable: `RUBY_DEBUG_COMMANDS`
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="no_rc">
+    <ParamField body="no_rc" type="boolean" default="false">
+      Ignore `~/.rdbgrc` and `~/.rdbgrc.rb` initialization files.
+
+      Environment variable: `RUBY_DEBUG_NO_RC`
+    </ParamField>
+  </Accordion>
+</AccordionGroup>
+
+### Remote options
+
+<AccordionGroup>
+  <Accordion title="port">
+    <ParamField body="port" type="integer">
+      TCP/IP port to listen on. Required for `DEBUGGER__.open_tcp`. When passed to `DEBUGGER__.open`, selects TCP/IP instead of UNIX domain socket.
+
+      Environment variable: `RUBY_DEBUG_PORT`
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="host">
+    <ParamField body="host" type="string" default="127.0.0.1">
+      TCP/IP host to bind to.
+
+      Environment variable: `RUBY_DEBUG_HOST`
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="sock_path">
+    <ParamField body="sock_path" type="string">
+      Path for the UNIX domain socket. Used by `DEBUGGER__.open_unix`.
+
+      Environment variable: `RUBY_DEBUG_SOCK_PATH`
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="sock_dir">
+    <ParamField body="sock_dir" type="string">
+      Directory in which to create the UNIX domain socket file.
+
+      Environment variable: `RUBY_DEBUG_SOCK_DIR`
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="cookie">
+    <ParamField body="cookie" type="string">
+      Cookie value used for connection negotiation.
+
+      Environment variable: `RUBY_DEBUG_COOKIE`
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="session_name">
+    <ParamField body="session_name" type="string">
+      Session name, appended to the socket file name to differentiate multiple debuggee processes.
+
+      Environment variable: `RUBY_DEBUG_SESSION_NAME`
+    </ParamField>
+  </Accordion>
+
+  <Accordion title="skip_bp">
+    <ParamField body="skip_bp" type="boolean" default="false">
+      Skip breakpoints when no remote client is attached.
+
+      Environment variable: `RUBY_DEBUG_SKIP_BP`
+    </ParamField>
+  </Accordion>
+</AccordionGroup>
+
+<Tip>
+  For the complete list of configuration keys, see `lib/debug/config.rb` in the source, or run `config` in the debug console to see all options with their current values and descriptions.
+</Tip>
+
+## Opening a remote port
+
+<Tabs>
+  <Tab title="UNIX domain socket">
+    ```ruby
+    require 'debug/session'
+    DEBUGGER__.open(nonstop: true)
+    ```
+
+    Starts the application without stopping, and opens a UNIX domain socket for remote attachment. Connect with `rdbg --attach`.
+  </Tab>
+  <Tab title="TCP/IP">
+    ```ruby
+    require 'debug/session'
+    DEBUGGER__.open_tcp(port: 12345, nonstop: true)
+    ```
+
+    Starts the application without stopping, and listens on TCP port `12345`. Connect with `rdbg --attach 12345`.
+  </Tab>
+</Tabs>
+
+These correspond to `require 'debug/open_nonstop'` but let you specify port and other configuration programmatically.

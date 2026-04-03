@@ -1,0 +1,173 @@
+---
+title: "Breakpoint Commands"
+description: "Set, manage, and delete line, method, exception, and watchpoint breakpoints."
+---
+
+Breakpoints pause execution at specific locations or conditions. debug.rb supports line breakpoints, method breakpoints, exception breakpoints (`catch`), and instance variable watchpoints (`watch`).
+
+## Viewing breakpoints
+
+### `b[reak]` — List all breakpoints
+
+```console
+(rdbg) break
+#0  BP - Line  /path/to/target.rb:3 (line)
+#1  BP - Line  /path/to/target.rb:5 (line)
+```
+
+## Setting line breakpoints
+
+### `b[reak] <line>`
+
+Set a breakpoint at a line in the current file.
+
+```console
+(rdbg) b 42
+#0  BP - Line  /path/to/target.rb:42 (line)
+```
+
+### `b[reak] <file>:<line>`
+
+Set a breakpoint in a specific file.
+
+```console
+(rdbg) b lib/foo.rb:10
+(rdbg) break lib/foo.rb 10   # space syntax also works
+```
+
+## Setting method breakpoints
+
+### `b[reak] <class>#<name>`
+
+Break when an instance method is called.
+
+```console
+(rdbg) b MyClass#process
+```
+
+### `b[reak] <expr>.<name>`
+
+Break when a method is called on a specific object.
+
+```console
+(rdbg) b @worker.run
+```
+
+## Breakpoint modifiers
+
+All breakpoint commands support these optional modifiers:
+
+| Modifier | Description |
+|----------|-------------|
+| `if: <expr>` | Only stop if `<expr>` is true |
+| `pre: <command>` | Run `<command>` before stopping |
+| `do: <command>` | Run `<command>` and continue (don't stop) |
+| `path: <path>` | Only trigger if the current file path matches `<path>` (can be `/regexp/`) |
+
+```console
+(rdbg) b 42 if: x > 10
+(rdbg) b MyClass#process pre: 'info locals'
+(rdbg) b 10 do: 'p result'
+(rdbg) b MyClass#run path: /lib\/core/
+```
+
+### `b[reak] if: <expr>` — Global condition breakpoint
+
+Stop at *any* line where `<expr>` is true.
+
+```console
+(rdbg) b if: @user.nil?
+```
+
+<Warning>
+  Global condition breakpoints (`b if: <expr>`) are evaluated on every line and are **extremely slow**. Use them sparingly and prefer specific line/method breakpoints with `if:` conditions.
+</Warning>
+
+## Exception breakpoints
+
+### `catch <Error>`
+
+Stop whenever an exception of the given class (or subclass) is raised.
+
+```console
+(rdbg) catch RuntimeError
+(rdbg) catch Exception
+```
+
+Supports the same modifiers as line breakpoints:
+
+```console
+(rdbg) catch ArgumentError if: message.include?("nil")
+(rdbg) catch RuntimeError do: 'bt'
+(rdbg) catch StandardError path: /app\/models/
+```
+
+## Watchpoints
+
+### `watch @ivar`
+
+Stop whenever the instance variable `@ivar` changes value in the current scope.
+
+```console
+(rdbg) watch @count
+(rdbg) watch @user if: @user.nil?
+```
+
+<Warning>
+  Watchpoints are **extremely slow** because they check the variable on every line. Remove them with `delete <bpnum>` when done.
+</Warning>
+
+Supports the same modifiers:
+
+```console
+(rdbg) watch @status do: 'p @status'
+(rdbg) watch @data pre: 'info ivars'
+```
+
+## Deleting breakpoints
+
+### `del[ete]`
+
+Delete all breakpoints.
+
+```console
+(rdbg) delete
+```
+
+### `del[ete] <bpnum>`
+
+Delete a specific breakpoint by its number (shown in `break` output).
+
+```console
+(rdbg) delete 0
+(rdbg) del 2
+```
+
+## Full example
+
+```console
+$ rdbg target.rb
+DEBUGGER: Session start (pid: 7656)
+=>#0    <main> at target.rb:1
+
+(rdbg) break 3
+#0  BP - Line  /path/to/target.rb:3 (line)
+
+(rdbg) b 5
+#1  BP - Line  /path/to/target.rb:5 (line)
+
+(rdbg) break
+#0  BP - Line  /path/to/target.rb:3 (line)
+#1  BP - Line  /path/to/target.rb:5 (line)
+
+(rdbg) continue
+[1, 7] in target.rb
+=>    3| c = 3
+Stop by #0  BP - Line  /path/to/target.rb:3 (line)
+
+(rdbg) delete 0
+(rdbg) continue
+[1, 7] in target.rb
+=>    5| p [a, b, c, d]
+Stop by #1  BP - Line  /path/to/target.rb:5 (line)
+```

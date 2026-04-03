@@ -1,0 +1,233 @@
+---
+title: "Trace Commands"
+description: "Trace execution events, method calls, exceptions, and object lifecycles"
+---
+
+Trace commands let you monitor execution events without adding breakpoints. You can filter output by regexp, save it to a file, and enable or disable individual tracers at any time.
+
+## Trace commands
+
+<AccordionGroup>
+  <Accordion title="trace">
+    Show the list of currently registered tracers and their numbers.
+
+    ```console
+    (rdbg) trace
+    #0  line  (enabled)
+    #1  call  (enabled)
+    ```
+  </Accordion>
+
+  <Accordion title="trace line">
+    Add a line tracer. Reports every line event as the program executes.
+
+    ```console
+    (rdbg) trace line
+    #0 LineTracer enabled
+    ```
+
+    Example output during execution:
+
+    ```console
+    DEBUGGER (trace/line)  target.rb:3
+    DEBUGGER (trace/line)  target.rb:4
+    DEBUGGER (trace/line)  target.rb:5
+    ```
+  </Accordion>
+
+  <Accordion title="trace call">
+    Add a call tracer. Reports every method call and return event.
+
+    ```console
+    (rdbg) trace call
+    #0 CallTracer enabled
+    ```
+
+    Example output during execution:
+
+    ```console
+    DEBUGGER (trace/call)  target.rb:3  Object#foo
+    DEBUGGER (trace/call)  target.rb:7  Object#bar
+    DEBUGGER (trace/call)  target.rb:7  Object#bar  return 42
+    ```
+  </Accordion>
+
+  <Accordion title="trace exception">
+    Add an exception tracer. Reports every exception that is raised, including rescued exceptions.
+
+    ```console
+    (rdbg) trace exception
+    #0 ExceptionTracer enabled
+    ```
+
+    Example output during execution:
+
+    ```console
+    DEBUGGER (trace/exception)  target.rb:10  RuntimeError: something went wrong
+    ```
+  </Accordion>
+
+  <Accordion title="trace object <expr>">
+    Add an object tracer for the object returned by `<expr>`. Reports whenever that specific object is passed as a parameter or used as a receiver in a method call.
+
+    ```console
+    (rdbg) trace object user
+    #0 ObjectTracer for #<User id=1> enabled
+    ```
+
+    Example output during execution:
+
+    ```console
+    DEBUGGER (trace/object)  target.rb:15  #<User id=1> is a receiver of User#name
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Filtering and redirecting trace output
+
+These modifiers can be appended to any `trace` command.
+
+### Filter by regexp
+
+Append `/regexp/` to limit trace output to events whose method name or location matches the pattern:
+
+```console
+(rdbg) trace call /foo/
+#0 CallTracer enabled (filter: /foo/)
+```
+
+### Save to file
+
+Append `into: <file>` to write trace output to a file instead of the console:
+
+```console
+(rdbg) trace line into: /tmp/trace.log
+#0 LineTracer enabled (into: /tmp/trace.log)
+```
+
+You can combine both modifiers:
+
+```console
+(rdbg) trace call /MyClass/ into: /tmp/myclass-calls.log
+```
+
+## Disabling tracers
+
+<AccordionGroup>
+  <Accordion title="trace off <num>">
+    Disable a specific tracer by its number. Use `trace` to check current numbers.
+
+    ```console
+    (rdbg) trace
+    #0  line  (enabled)
+    #1  call  (enabled)
+
+    (rdbg) trace off 1
+    #1 CallTracer disabled
+    ```
+  </Accordion>
+
+  <Accordion title="trace off line | call | pass">
+    Disable all tracers of a given type, or all tracers if no type is given.
+
+    ```console
+    (rdbg) trace off line    # disable all line tracers
+    (rdbg) trace off call    # disable all call tracers
+    (rdbg) trace off pass    # disable all pass/object tracers
+    (rdbg) trace off         # disable all tracers
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Record and replay
+
+Recording captures the execution log so you can step backwards through it for post-hoc analysis.
+
+<AccordionGroup>
+  <Accordion title="record">
+    Show current recording status.
+
+    ```console
+    (rdbg) record
+    Recording: off
+    ```
+  </Accordion>
+
+  <Accordion title="record [on|off]">
+    Start or stop recording execution.
+
+    ```console
+    (rdbg) record on
+    Recording: on
+    (rdbg) continue
+    ...
+    (rdbg) record off
+    Recording: off
+    ```
+  </Accordion>
+
+  <Accordion title="step back">
+    Enter replay mode and step backward through the last recorded execution log. Once in replay mode, the standard `s[tep]` command steps forward through the log.
+
+    ```console
+    (rdbg) step back
+    # now stepping backward through the recorded log
+    ```
+  </Accordion>
+
+  <Accordion title="step reset">
+    Stop replay mode and return to live execution.
+
+    ```console
+    (rdbg) step reset
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Practical examples
+
+### Trace all method calls to a log file
+
+```console
+(rdbg) trace call into: /tmp/calls.log
+(rdbg) continue
+```
+
+After execution, inspect `/tmp/calls.log` to see every call/return event.
+
+### Trace only calls matching a class name
+
+```console
+(rdbg) trace call /Order/
+```
+
+Only method calls whose name or location includes `Order` are shown.
+
+### Trace an object as it moves through the system
+
+```ruby
+# In your program
+order = Order.new(id: 99)
+binding.break
+```
+
+```console
+(rdbg) trace object order
+(rdbg) continue
+DEBUGGER (trace/object)  app/models/order.rb:42  #<Order id=99> is a receiver of Order#save
+```
+
+### Record and step back
+
+```console
+(rdbg) record on
+(rdbg) continue
+# program stops at another breakpoint
+(rdbg) step back
+# step backward through what just happened
+(rdbg) step reset
+```
+
+<Note>
+  Recording adds overhead to execution. Enable it only when you need to use `step back`.
+</Note>

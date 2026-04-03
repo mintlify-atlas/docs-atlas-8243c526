@@ -1,0 +1,178 @@
+---
+title: "Remote Debugging Overview"
+description: "Debug running Ruby processes over UNIX domain sockets or TCP/IP"
+---
+
+Remote debugging lets you attach a debug console to a running Ruby process without modifying its TTY. This is useful when the debuggee is not accessible through a local terminal session.
+
+## When to use remote debugging
+
+Remote debugging is the right approach in these situations:
+
+- Your application runs inside a **Docker container** with no TTY.
+- Your application runs as a **daemon** process.
+- Your application uses a **pipe** for `STDIN` or `STDOUT`, making `binding.pry` or `binding.irb` impractical.
+- You want to query the status of a **background process** (inspect a backtrace, check variables) without restarting it.
+
+## Transport options
+
+rdbg supports two transports for remote debugging:
+
+<CardGroup cols={2}>
+  <Card title="UNIX domain socket" icon="circle-dot">
+    The default transport. rdbg generates a socket path automatically under `~/.ruby-debug-sock/`. No port configuration required.
+  </Card>
+  <Card title="TCP/IP" icon="network-wired">
+    Use `--port` to bind to a TCP port. Required for Chrome DevTools and for crossing network boundaries.
+  </Card>
+</CardGroup>
+
+## Starting a remote debuggee
+
+There are three ways to launch a Ruby process as a remote debuggee. Each supports a "stop at start" and a "nonstop" variant.
+
+| Stop at program start | `rdbg` option | `require` | Debugger API |
+| --------------------- | ------------- | --------- | ------------ |
+| Yes | `rdbg --open` | `require "debug/open"` | `DEBUGGER__.open` |
+| No | `rdbg --open --nonstop` | `require "debug/open_nonstop"` | `DEBUGGER__.open(nonstop: true)` |
+
+### `rdbg --open` (or `rdbg -O`)
+
+Launches your script, opens a debug port, and suspends at the first line:
+
+```console
+$ rdbg --open target.rb
+DEBUGGER: Session start (pid: 7773)
+DEBUGGER: Debugger can attach via UNIX domain socket (/home/ko1/.ruby-debug-sock/ruby-debug-ko1-7773)
+DEBUGGER: wait for debugger connection...
+```
+
+To use TCP/IP instead of the default UNIX domain socket, pass `--port`:
+
+```bash
+rdbg --open --port 12345 target.rb
+```
+
+You can also specify `--port-range` to try multiple ports automatically:
+
+```bash
+rdbg --open --port 12345 --port-range 10 target.rb
+```
+
+This tries ports 12345, 12346, 12347, … until one is available.
+
+### `require 'debug/open'` in a program
+
+Add the require to your source to open a debug port when the program starts:
+
+```ruby
+require 'debug/open'
+```
+
+To start without suspending, use the nonstop variant:
+
+```ruby
+require 'debug/open_nonstop'
+```
+
+<Warning>
+  `debug/open_nonstop` opens a backdoor into your application. Use it with care — it can become a security vulnerability if exposed on an untrusted network.
+</Warning>
+
+To use TCP/IP instead of the UNIX domain socket, set `RUBY_DEBUG_PORT`:
+
+```console
+$ RUBY_DEBUG_PORT=12345 ruby target.rb
+```
+
+### Debugger API
+
+After loading `debug/session`, you can open a port programmatically:
+
+```ruby
+require 'debug/session'
+DEBUGGER__.open           # UNIX domain socket, stops at start
+DEBUGGER__.open(nonstop: true)  # UNIX domain socket, nonstop
+DEBUGGER__.open_unix      # explicit UNIX domain socket
+DEBUGGER__.open_tcp       # explicit TCP/IP
+```
+
+## Attaching with `rdbg --attach`
+
+Use `rdbg --attach` (or `rdbg -A`) to connect a debug console to a waiting debuggee.
+
+<Steps>
+  <Step title="Start the debuggee">
+    Launch your program with `rdbg --open` and wait for the "wait for debugger connection" message.
+  </Step>
+  <Step title="Attach from another terminal">
+    Run `rdbg --attach` in a separate terminal. If only one socket exists in the default directory, it connects automatically.
+
+    ```console
+    $ rdbg -A
+    [1, 7] in target.rb
+    =>    1| a = 1
+          2| b = 2
+          3| c = 3
+          4| d = 4
+          5| p [a, b, c, d]
+          6|
+          7| __END__
+    =>#0    <main> at target.rb:1
+
+    (rdbg:remote)
+    ```
+  </Step>
+  <Step title="Debug as normal">
+    All debug commands are available exactly as in local mode: set breakpoints, step through code, inspect variables.
+  </Step>
+</Steps>
+
+If multiple debuggee sockets are present, specify which one to connect to:
+
+```bash
+rdbg -A path/to/socket          # UNIX domain socket by path
+rdbg -A 12345                   # TCP/IP on localhost:12345
+rdbg -A hostname 12345          # TCP/IP on host:port
+```
+
+## Exiting a remote session
+
+The behavior of exit commands differs from local mode:
+
+| Command | Effect |
+| ------- | ------ |
+| `quit` (or `Ctrl-D`) | Closes the remote console only. The debuggee process keeps running and can be reattached. |
+| `kill` | Stops the debuggee process with `Kernel#exit!`. |
+
+<Note>
+  Use `quit` if you want to detach temporarily and reconnect later. Use `kill` only when you intend to terminate the process.
+</Note>
+
+## Security
+
+<Warning>
+  All messages exchanged between the debugger and the debuggee are **NOT encrypted**. Do not expose the debug port on an untrusted network. Use `--host` to control the bind address.
+</Warning>
+
+## Connection options
+
+### Cookie (`RUBY_DEBUG_COOKIE`)
+
+Set `--cookie` (or the `RUBY_DEBUG_COOKIE` environment variable) to require a shared secret for connection negotiation. Both the debuggee and the attaching client must present the same value.
+
+```bash
+rdbg --open --cookie mysecret target.rb
+rdbg --attach --cookie mysecret
+```
+
+### Session name (`RUBY_DEBUG_SESSION_NAME`)
+
+When multiple debuggee processes share the same socket directory, use `--session-name` (or `RUBY_DEBUG_SESSION_NAME`) to tell them apart:
+
+```bash
+rdbg --open --session-name web-worker target.rb
+rdbg --open --session-name bg-worker other.rb
+```
+
+The session name appears when `rdbg --attach` lists available sockets.

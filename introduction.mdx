@@ -1,0 +1,65 @@
+---
+title: "Introduction"
+description: "What debug.rb is, why it exists, and how it compares to alternatives"
+---
+
+debug.rb is a complete rewrite of the old `lib/debug.rb` standard library that shipped with Ruby. The original was implemented using `set_trace_func`, which imposed a performance penalty on every line executed. This gem replaces it with an implementation built on modern `TracePoint` and ISEQ APIs.
+
+## What is debug.rb?
+
+debug.rb (also known as `rdbg`) is the official Ruby debugger for MRI Ruby 2.7 and later. It is distributed as the `debug` gem and is included in the Ruby standard library starting from Ruby 3.1.
+
+From the gemspec:
+
+> Debugging functionality for Ruby. This is completely rewritten debug.rb which was contained by the ancient Ruby versions.
+
+## Key advantages
+
+**Fast.** There is no performance penalty on non-stepping mode and when no breakpoints are active. The program runs at full speed until a breakpoint is hit.
+
+**Remote debugging.** The debugger supports attaching to a running process over a UNIX domain socket or TCP/IP. This is useful for debugging programs running in Docker containers, daemons, or any context without an interactive terminal.
+
+**Multiple frontend integrations.** You can connect to a debuggee process from the terminal console, VSCode (via the `vscode-rdbg` extension), or Chrome DevTools.
+
+**Extensible.** You can invoke the debugger in multiple ways depending on your needs — by modifying source code, by launching a program under `rdbg`, or by requiring a library.
+
+**Thread support.** Threads are supported (nearly complete). Ractors are planned.
+
+**Ctrl-C suspend.** You can press Ctrl-C at most points during execution to suspend the program and enter the debug console.
+
+## Supported Ruby versions
+
+Ruby MRI 2.7 and later. Specified in the gemspec as `>= 2.7.0`.
+
+<Note>
+  Until Ruby 3.0, an old `lib/debug.rb` was included in the Ruby standard library. Ruby 3.1 replaced it with this gem. If you are on Ruby 2.7 or 3.0, install the gem explicitly.
+</Note>
+
+## Invocation methods
+
+There are three main ways to start a debug session:
+
+| Method | How | Best for |
+|--------|-----|----------|
+| `binding.break` | Add `require 'debug'` and `binding.break` in source code | When you can modify the source and want a specific breakpoint |
+| `rdbg` command | Run `rdbg target.rb` instead of `ruby target.rb` | When you don't want to modify source; set breakpoints interactively |
+| `require 'debug/open'` | Add to source or use `-r debug/open` flag | Remote debugging — opens a network port for attaching |
+
+`binding.break` has two aliases: `binding.b` and `debugger`.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install the gem and add it to your project.
+  </Card>
+  <Card title="Quick start" icon="rocket" href="/quickstart">
+    Set your first breakpoint and walk through a debug session.
+  </Card>
+  <Card title="Command reference" icon="terminal" href="/commands/control-flow">
+    Browse all debug console commands.
+  </Card>
+  <Card title="Remote debugging" icon="network-wired" href="/remote/overview">
+    Attach to running processes over a socket or TCP/IP.
+  </Card>
+</CardGroup>

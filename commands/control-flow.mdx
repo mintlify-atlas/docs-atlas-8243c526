@@ -1,0 +1,152 @@
+---
+title: "Control Flow Commands"
+description: "Step through code, continue execution, and control program flow in the rdbg console."
+---
+
+Control flow commands let you move through your program one step at a time, skip over method calls, run until a specific line, or resume full execution.
+
+<Note>
+  Pressing **Enter** with no input repeats the last command — useful when stepping repeatedly with `s` or `n`.
+</Note>
+
+## Stepping
+
+### `s[tep]` — Step in
+
+Resume execution until the next breakable point, stepping into method calls.
+
+```console
+(rdbg) s
+(rdbg) step
+(rdbg) step 3    # step 3 breakable points
+```
+
+| Form | Behavior |
+|------|----------|
+| `s` / `step` | Step to the next breakable point |
+| `step <n>` | Step to the `n`th breakable point |
+
+### `n[ext]` — Step over
+
+Resume until the next line in the current frame, stepping *over* method calls.
+
+```console
+(rdbg) n
+(rdbg) next
+(rdbg) next 2    # step over 2 lines
+```
+
+### `fin[ish]` — Finish frame
+
+Run until the current method returns.
+
+```console
+(rdbg) fin
+(rdbg) finish
+(rdbg) finish 2   # finish 2 frames
+```
+
+### `u[ntil]` — Run until
+
+Similar to `next` but only stops at a later line or when the current frame exits.
+
+```console
+(rdbg) u
+(rdbg) until 42             # run until line 42 in current file
+(rdbg) until lib/foo.rb:10  # run until a specific file:line
+(rdbg) until my_method      # run until method 'my_method' is called
+(rdbg) until /process/      # run until a method matching /process/ is called
+```
+
+<Tip>
+  `until` is similar to gdb's `advance` command — it stops at lines further ahead in the current frame.
+</Tip>
+
+## Continuing execution
+
+### `c` / `cont` / `continue`
+
+Resume the program until the next breakpoint.
+
+```console
+(rdbg) c
+(rdbg) continue
+```
+
+## Exiting
+
+### `q[uit]` / `Ctrl-D`
+
+Exit the debugger. In local mode, this terminates both the debugger and the debuggee. In remote mode, only the console exits and the debuggee keeps running.
+
+```console
+(rdbg) q
+(rdbg) quit
+```
+
+You will be prompted to confirm. Use `q!` to skip the prompt.
+
+### `q[uit]!`
+
+Quit without confirmation.
+
+```console
+(rdbg) q!
+```
+
+### `kill`
+
+Stop the debuggee process immediately using `Kernel#exit!`. Prompts for confirmation.
+
+```console
+(rdbg) kill
+```
+
+### `kill!`
+
+Kill without confirmation.
+
+```console
+(rdbg) kill!
+```
+
+### `sigint`
+
+Execute the SIGINT handler registered by the debuggee. Use this immediately after the program stops due to `Ctrl-C`.
+
+```console
+(rdbg) sigint
+```
+
+## Example session
+
+```console
+$ rdbg target.rb
+DEBUGGER: Session start (pid: 7656)
+[1, 5] in target.rb
+=>    1| a = 1
+      2| b = 2
+      3| c = 3
+      4| d = 4
+      5| p [a, b, c, d]
+=>#0    <main> at target.rb:1
+
+(rdbg) n
+[1, 5] in target.rb
+      1| a = 1
+=>    2| b = 2
+      3| c = 3
+      4| d = 4
+      5| p [a, b, c, d]
+=>#0    <main> at target.rb:2
+
+(rdbg) n
+[1, 5] in target.rb
+      1| a = 1
+      2| b = 2
+=>    3| c = 3
+...
+
+(rdbg) c
+[1, 2, 3, 4]
+```

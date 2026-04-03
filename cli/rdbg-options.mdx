@@ -1,0 +1,137 @@
+---
+title: "rdbg Options"
+description: "Complete reference for rdbg command-line options in debug console mode"
+---
+
+`rdbg` is the command-line entry point for the debug.rb debugger. It launches a Ruby program under the debugger and opens the debug console.
+
+```bash
+rdbg [options] -- [debuggee options]
+```
+
+## Debug console mode options
+
+### Execution control
+
+| Option | Description |
+|--------|-------------|
+| `-n`, `--nonstop` | Do not stop at the beginning of the script. The program runs immediately; the debugger is available via breakpoints or `Ctrl-C`. |
+| `-e DEBUG_COMMAND` | Execute a debug command at the beginning of the script, before the first stop. |
+| `-x FILE`, `--init-script=FILE` | Execute debug commands in `FILE` at the beginning of the script (equivalent to the `-x` option in gdb). |
+| `--no-rc` | Ignore `~/.rdbgrc` and `~/.rdbgrc.rb`. |
+| `--no-color` | Disable colorized output. |
+| `--no-sigint-hook` | Disable the `Ctrl-C` / `SIGINT` hook. The debugger will not intercept `SIGINT`. |
+| `-c`, `--command` | Enable command mode. The first argument is treated as an executable in `$PATH` rather than a Ruby script. See [using rdbg with Ruby commands](#using-rdbg-with-ruby-commands). |
+
+### Remote debugging
+
+| Option | Description |
+|--------|-------------|
+| `-O [FRONTEND]`, `--open=[FRONTEND]` | Start remote debugging by opening a network port. If no TCP/IP options are given, a UNIX domain socket is used. Optionally specify a frontend: `rdbg`, `vscode`, or `chrome`. |
+| `--sock-path=SOCK_PATH` | Path for the UNIX domain socket. |
+| `--port=PORT` | TCP/IP port to listen on. |
+| `--port-range=PORT_RANGE` | Number of additional ports to try if `--port` is already in use. For example, `--port 12345 --port-range 10` tries 12345 through 12354. |
+| `--host=HOST` | TCP/IP host to bind to (default: `localhost`). |
+| `--cookie=COOKIE` | Set a cookie for connection negotiation. |
+| `--session-name=NAME` | Session name used to differentiate multiple waiting debuggees. |
+
+### Other options
+
+| Option | Description |
+|--------|-------------|
+| `-v` | Show the version number. |
+| `--version` | Show the version number and exit. |
+| `-h`, `--help` | Print help. |
+| `--util=NAME` | Utility mode, used by tools that integrate with rdbg. |
+| `--stop-at-load` | Stop immediately when the debugging feature is loaded, before the script starts. |
+
+## Usage examples
+
+### Run a script
+
+Start `target.rb` with the debugger. The program suspends at the first line.
+
+```bash
+rdbg target.rb
+```
+
+### Pass options to Ruby
+
+Use `--` to separate rdbg options from Ruby options:
+
+```bash
+rdbg -- -r foo -e bar
+```
+
+This is equivalent to running `ruby -r foo -e bar` under the debugger.
+
+### Run a Ruby command (rake, rails, rspec, etc.)
+
+Use `-c` to run an executable from `$PATH` instead of a plain Ruby script:
+
+```bash
+rdbg -c rake test
+rdbg -c -- rake test -t
+rdbg -c bundle exec rake test
+```
+
+<Warning>
+  Always use `--` to separate rdbg flags from the command's own flags. For example, `rdbg -c rake -T` is parsed as `rdbg -c -T -- rake`, which is incorrect. Use `rdbg -c -- rake -T` instead.
+</Warning>
+
+### Open for remote attach (UNIX domain socket)
+
+```bash
+rdbg -O target.rb foo bar
+```
+
+The debugger starts and waits for a client to connect via UNIX domain socket.
+
+### Open for remote attach (TCP/IP)
+
+```bash
+rdbg -O --port 1234 target.rb foo bar
+rdbg -O --port 1234 -- -r foo -e bar
+```
+
+### Open for Chrome DevTools
+
+```bash
+rdbg target.rb -O chrome --port 1234
+```
+
+Opens a TCP/IP port and prints the DevTools URL to paste into Chrome.
+
+### Open for VSCode
+
+```bash
+rdbg --open=vscode target.rb
+```
+
+Opens the debug port and attempts to launch VSCode automatically.
+
+## Using rdbg with Ruby commands
+
+The `-c` / `--command` flag tells `rdbg` that the first argument is a command in `$PATH`:
+
+```bash
+rdbg -c -- rails server
+rdbg -c -- bundle exec ruby foo.rb
+rdbg -c -- bundle exec rake test
+```
+
+Without `-c`, every argument is treated as part of a `ruby` invocation:
+
+```bash
+# These are equivalent:
+rdbg target.rb
+rdbg -c -- ruby target.rb
+```
+
+<Note>
+  If you use Bundler, add `gem 'debug'` to your `Gemfile` so that `bundle exec rdbg` works correctly.
+</Note>
+
+## Security note
+
+All messages communicated between the debugger and the debuggee are **not** encrypted. Use remote debugging features carefully, particularly when binding to a non-localhost address.

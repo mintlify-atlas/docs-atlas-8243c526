@@ -1,0 +1,181 @@
+---
+title: "Configuration Commands"
+description: "View and change debugger settings during a session"
+---
+
+The configuration commands let you inspect and modify debugger settings at any point during a session. Changes take effect immediately and apply for the remainder of the session.
+
+## config commands
+
+<AccordionGroup>
+  <Accordion title="config">
+    Show all configuration options with their current values and descriptions.
+
+    ```console
+    (rdbg) config
+    log_level          = WARN       # Log level same as Logger (default: WARN)
+    show_src_lines     = 10         # Show n lines source code on breakpoint (default: 10)
+    no_color           = false      # Do not use colorize (default: false)
+    irb_console        = false      # Use IRB as the console (default: false)
+    ...
+    ```
+  </Accordion>
+
+  <Accordion title="config <name>">
+    Show the current value of a single configuration option.
+
+    ```console
+    (rdbg) config log_level
+    log_level = WARN
+    ```
+  </Accordion>
+
+  <Accordion title="config set <name> <val>  /  config <name> = <val>">
+    Set a configuration option to a new value. Both forms are equivalent.
+
+    ```console
+    (rdbg) config set log_level INFO
+    (rdbg) config log_level = INFO
+    ```
+  </Accordion>
+
+  <Accordion title="config append <name> <val>  /  config <name> << <val>">
+    Append a value to a configuration option that accepts an array (such as `skip_path`). Both forms are equivalent.
+
+    ```console
+    (rdbg) config append skip_path /gems/
+    (rdbg) config skip_path << /gems/
+    ```
+  </Accordion>
+
+  <Accordion title="config unset <name>">
+    Reset a configuration option to its default value.
+
+    ```console
+    (rdbg) config unset log_level
+    log_level = WARN   # restored to default
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## source
+
+Evaluate the lines in `<file>` as debug commands, one per line. Useful for replaying a set of commands saved to a file.
+
+```console
+(rdbg) source ~/.rdbg-project
+```
+
+<Tip>
+  The `source` command is the same mechanism used by `~/.rdbgrc` at session startup. You can use it mid-session to load additional command scripts.
+</Tip>
+
+## open commands
+
+The `open` commands start a remote debugging port from within a running debug console session, allowing an external frontend to attach.
+
+<Note>
+  The `open` command is marked as **EXPERIMENTAL** in the README.
+</Note>
+
+<AccordionGroup>
+  <Accordion title="open">
+    Open a debuggee port on a UNIX domain socket and wait for a remote client to attach.
+
+    ```console
+    (rdbg) open
+    DEBUGGER: Debugger can attach via UNIX domain socket (/home/ko1/.ruby-debug-sock/ruby-debug-ko1-7773)
+    DEBUGGER: wait for debugger connection...
+    ```
+  </Accordion>
+
+  <Accordion title="open [<host>:]<port>">
+    Open a debuggee port on TCP/IP with the given host and port, then wait for a client to attach.
+
+    ```console
+    (rdbg) open 12345
+    (rdbg) open localhost:12345
+    ```
+  </Accordion>
+
+  <Accordion title="open vscode">
+    Open a debuggee port for VSCode and launch VSCode if the `code` executable is available on `$PATH`.
+
+    ```console
+    (rdbg) open vscode
+    DEBUGGER: wait for debugger connection...
+    DEBUGGER: Debugger can attach via UNIX domain socket (/tmp/ruby-debug-sock-1000/ruby-debug-ko1-28337)
+    Launching: code /tmp/ruby-debug-vscode-20211014-28337-kg9dm/ /tmp/ruby-debug-vscode-20211014-28337-kg9dm/README.rb
+    DEBUGGER: Connected.
+    ```
+  </Accordion>
+
+  <Accordion title="open chrome">
+    Open a debuggee port for Chrome DevTools and print the URL to paste into the browser's address bar.
+
+    ```console
+    (rdbg) open chrome
+    DEBUGGER: Debugger can attach via TCP/IP (127.0.0.1:43633)
+    DEBUGGER: With Chrome browser, type the following URL in the address-bar:
+
+       devtools://devtools/bundled/inspector.html?v8only=true&panel=sources&ws=127.0.0.1:57231/b32a55cd-2eb5-4c5c-87d8-b3dfc59d80ef
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## help commands
+
+<AccordionGroup>
+  <Accordion title="h[elp]">
+    Show a summary of all available debug commands.
+
+    ```console
+    (rdbg) help
+    ```
+  </Accordion>
+
+  <Accordion title="h[elp] <command>">
+    Show detailed help for a specific command.
+
+    ```console
+    (rdbg) help break
+    (rdbg) help trace
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Examples
+
+### Disable colorized output
+
+```console
+(rdbg) config set no_color true
+```
+
+### Change log verbosity
+
+```console
+(rdbg) config set log_level INFO
+```
+
+### Disable the IRB console mid-session
+
+```console
+(rdbg) config set irb_console 0
+```
+
+### Skip frames from a specific path
+
+```console
+(rdbg) config append skip_path /gems/activesupport/
+```
+
+### Reset a changed setting
+
+```console
+(rdbg) config unset show_src_lines
+```
+
+<Tip>
+  Persist your preferred settings by adding `config set` commands to `~/.rdbgrc`. They will be loaded automatically at the start of every debug session.
+</Tip>

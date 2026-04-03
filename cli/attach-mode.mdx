@@ -1,0 +1,139 @@
+---
+title: "Attach Mode"
+description: "Attach rdbg to a running remote debuggee process"
+---
+
+Attach mode connects the rdbg console to a debuggee process that is already running and waiting for a debugger connection. Use it to debug programs running in containers, as daemons, or in any environment where you cannot run the program directly inside a debug console.
+
+## Starting attach mode
+
+Use the `-A` or `--attach` flag:
+
+```bash
+rdbg -A [path | port | host port]
+```
+
+## Attaching via UNIX domain socket
+
+<Steps>
+  <Step title="Start the debuggee">
+    Launch your program so it opens a UNIX domain socket and waits for a connection:
+
+    ```bash
+    rdbg --open target.rb
+    ```
+
+    ```console
+    DEBUGGER: Session start (pid: 7773)
+    DEBUGGER: Debugger can attach via UNIX domain socket (/home/ko1/.ruby-debug-sock/ruby-debug-ko1-7773)
+    DEBUGGER: wait for debugger connection...
+    ```
+  </Step>
+
+  <Step title="Attach with auto-discovery">
+    In a separate terminal, run `rdbg -A` with no arguments. If exactly one debuggee socket is found in the default directory, rdbg connects automatically:
+
+    ```bash
+    rdbg -A
+    ```
+
+    ```console
+    [1, 7] in target.rb
+    =>    1| a = 1
+          2| b = 2
+          3| c = 3
+          4| d = 4
+          5| p [a, b, c, d]
+          6|
+          7| __END__
+    =>#0    <main> at target.rb:1
+
+    (rdbg:remote)
+    ```
+  </Step>
+
+  <Step title="Attach with an explicit socket path">
+    If you know the socket path, pass it directly:
+
+    ```bash
+    rdbg -A /home/ko1/.ruby-debug-sock/ruby-debug-ko1-7773
+    ```
+  </Step>
+</Steps>
+
+## Attaching via TCP/IP
+
+<Steps>
+  <Step title="Start the debuggee with a TCP port">
+    ```bash
+    rdbg --open --port 12345 target.rb
+    ```
+  </Step>
+
+  <Step title="Attach by port (localhost)">
+    ```bash
+    rdbg -A 12345
+    ```
+
+    rdbg connects to `localhost:12345`.
+  </Step>
+
+  <Step title="Attach by host and port">
+    ```bash
+    rdbg -A myhost.example.com 12345
+    ```
+
+    rdbg connects to `myhost.example.com:12345`.
+  </Step>
+</Steps>
+
+## When multiple debuggees are waiting
+
+If `rdbg -A` finds more than one socket in the default directory, it lists all waiting debuggees and asks you to choose:
+
+```console
+$ rdbg -A
+Please select a debuggee:
+  0: ruby-debug-ko1-7773 (/home/ko1/.ruby-debug-sock/ruby-debug-ko1-7773)
+  1: ruby-debug-ko1-8102 (/home/ko1/.ruby-debug-sock/ruby-debug-ko1-8102)
+```
+
+Specify the socket path explicitly to skip the selection prompt:
+
+```bash
+rdbg -A /home/ko1/.ruby-debug-sock/ruby-debug-ko1-8102
+```
+
+## Using debug commands after attaching
+
+Once attached, you can use all the same debug commands available in local mode — set breakpoints, step through code, evaluate expressions, inspect frames, and so on. The prompt changes to `(rdbg:remote)` to indicate a remote session:
+
+```console
+(rdbg:remote) break 5
+#0  BP - Line  target.rb:5 (line)
+
+(rdbg:remote) continue
+...
+
+(rdbg:remote) info locals
+%self => main
+a => 1
+b => 2
+```
+
+## quit vs kill in attach mode
+
+Attach mode distinguishes between exiting the console and stopping the debuggee:
+
+| Command | Effect |
+|---------|--------|
+| `q[uit]` or `Ctrl-D` | Exit the remote console. The debuggee **continues running**. You can attach again later. |
+| `kill` | Stop the debuggee process with `Kernel#exit!`. The debuggee **terminates**. |
+
+<Warning>
+  Using `kill` terminates the debuggee process permanently. Use `quit` if you only want to detach and leave the program running.
+</Warning>
+
+## Security note
+
+All messages communicated between the debugger and the debuggee are **not** encrypted. Avoid exposing the debug port on public network interfaces. When using TCP/IP remote debugging, restrict access with firewalls or SSH tunneling.

@@ -1,0 +1,110 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "debug.rb (rdbg)",
+  "projectDescription": "A fast, modern Ruby debugger with local and remote debugging, breakpoints, tracing, and IDE integrations for VSCode and Chrome DevTools.",
+  "theme": "palm",
+  "primaryColor": "#de9924",
+  "lightColor": "#364e6f",
+  "darkColor": "#b2c0cf",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Invoking the Debugger",
+            "pages": [
+              "invocation/binding-break",
+              "invocation/rdbg-command",
+              "invocation/require-library"
+            ]
+          },
+          {
+            "group": "Remote Debugging",
+            "pages": [
+              "remote/overview",
+              "remote/vscode",
+              "remote/chrome-devtools"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/environment-variables",
+              "configuration/initial-scripts"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Command Reference",
+        "groups": [
+          {
+            "group": "Debug Commands",
+            "pages": [
+              "commands/control-flow",
+              "commands/breakpoints",
+              "commands/information",
+              "commands/frame-control",
+              "commands/evaluate",
+              "commands/trace",
+              "commands/thread-control",
+              "commands/configuration"
+            ]
+          },
+          {
+            "group": "rdbg CLI",
+            "pages": [
+              "cli/rdbg-options",
+              "cli/attach-mode"
+            ]
+          },
+          {
+            "group": "Debugger API",
+            "pages": [
+              "api/debugger-module",
+              "api/binding-break"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Fast debugging with no performance penalty when not stepping",
+    "Local and remote debugging over UNIX domain socket or TCP/IP",
+    "VSCode integration via vscode-rdbg extension",
+    "Chrome DevTools integration",
+    "IRB console integration for autocompletion and multi-line input",
+    "Breakpoints by line, method, exception, and instance variable (watchpoints)",
+    "Execution tracing (line, call, exception, object tracers)",
+    "Record and replay debugging",
+    "Thread and Ractor support",
+    "Postmortem debugging mode"
+  ],
+  "publicApiSurface": [
+    "rdbg (CLI command)",
+    "binding.break / binding.b / debugger",
+    "require 'debug'",
+    "require 'debug/start'",
+    "require 'debug/open'",
+    "require 'debug/open_nonstop'",
+    "DEBUGGER__.start(**kw)",
+    "DEBUGGER__.open(**kw)",
+    "DEBUGGER__.open_unix(**kw)",
+    "DEBUGGER__.open_tcp(**kw)",
+    "rdbg --open / rdbg -O",
+    "rdbg --attach / rdbg -A",
+    "rdbg -c (command mode)",
+    "config set <name> <val>",
+    "RUBY_DEBUG_* environment variables"
+  ]
+}

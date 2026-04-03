@@ -1,0 +1,80 @@
+---
+title: "Installation"
+description: "Install debug.rb via gem or Bundler"
+---
+
+## Install the gem
+
+```bash
+gem install debug
+```
+
+## Add to a Bundler project
+
+<Steps>
+  <Step title="Add debug to your Gemfile">
+    ```ruby
+    gem "debug", ">= 1.0.0"
+    ```
+
+    <Warning>
+      The version constraint `>= 1.0.0` is important. `debug < 1.0.0` is an older, abandoned gem that is completely different from this product.
+    </Warning>
+  </Step>
+  <Step title="Install dependencies">
+    ```bash
+    bundle install
+    ```
+  </Step>
+  <Step title="Run with bundle exec">
+    ```bash
+    bundle exec rdbg target.rb
+    ```
+
+    <Note>
+      When using Bundler, you must add `gem 'debug'` to your Gemfile if you want to use `bundle exec rdbg`.
+    </Note>
+  </Step>
+</Steps>
+
+## Use the `-r` flag (no source modification)
+
+You can load the debugger without modifying your source code using Ruby's `-r` flag:
+
+```bash
+ruby -r debug/start target.rb
+```
+
+Available library variants and their equivalents:
+
+| Require | Equivalent `rdbg` invocation |
+|---------|------------------------------|
+| `require 'debug'` | `rdbg --nonstop --no-sigint-hook` |
+| `require 'debug/start'` | `rdbg` (stops at start) |
+| `require 'debug/open'` | `rdbg --open` (opens remote port) |
+| `require 'debug/open_nonstop'` | `rdbg --open --nonstop` |
+
+## Ruby standard library note
+
+<Note>
+  Until Ruby 3.0, `lib/debug.rb` was included in the Ruby standard library. That version was not maintained and is implemented with `set_trace_func`. Ruby 3.1 replaced it with this gem.
+
+  On Ruby 2.7 or 3.0, if this gem is not installed (or not in your `Gemfile` when using `bundle exec`), requiring `debug` will load the old standard library version. You will see output like:
+
+  ```console
+  $ ruby -r debug -e0
+  .../2.7.3/lib/ruby/2.7.0/x86_64-linux/continuation.so: warning: callcc is obsolete; use Fiber instead
+  Debug.rb
+  Emacs support available.
+  ```
+
+  Install this gem explicitly to use the modern debugger.
+</Note>
+
+## Disabling the debugger
+
+Set the environment variable `RUBY_DEBUG_ENABLE=0` to prevent debug.gem from activating, even if it is loaded. This is useful when you want to include the gem in your `Gemfile` for development but ensure it does not activate in a specific context.
+
+```bash
+RUBY_DEBUG_ENABLE=0 ruby target.rb
+```

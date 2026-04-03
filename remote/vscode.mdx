@@ -1,0 +1,122 @@
+---
+title: "VSCode Integration"
+description: "Debug Ruby code directly inside Visual Studio Code using vscode-rdbg"
+---
+
+The [vscode-rdbg](https://marketplace.visualstudio.com/items?itemName=KoichiSasada.vscode-rdbg) extension connects Visual Studio Code to rdbg, giving you breakpoints, variable inspection, and step debugging inside the editor.
+
+## Debugging a Ruby file from VSCode
+
+Use this workflow when you want to launch and debug a Ruby program directly from VSCode.
+
+<Steps>
+  <Step title="Install the extension">
+    Install [VSCode rdbg Ruby Debugger](https://marketplace.visualstudio.com/items?itemName=KoichiSasada.vscode-rdbg) from the Visual Studio Marketplace.
+  </Step>
+  <Step title="Open a Ruby file">
+    Open the `.rb` file you want to debug (for example, `target.rb`) in the editor.
+  </Step>
+  <Step title="Set breakpoints">
+    Click in the editor gutter, or press **F9** ("Toggle Breakpoint" in the **Run** menu), to register breakpoints.
+  </Step>
+  <Step title="Start debugging">
+    Press **F5** ("Start Debugging" in the **Run** menu). A dialog titled "Debug command line" appears — choose the command you want to run.
+  </Step>
+  <Step title="Debug">
+    The chosen command is launched with `rdbg -c`. VSCode shows variable values, the call stack, and source positions at each breakpoint.
+  </Step>
+</Steps>
+
+<Note>
+  Refer to [Debugging in Visual Studio Code](https://code.visualstudio.com/docs/editor/debugging) for general VSCode debugging operations.
+</Note>
+
+## `launch.json` configuration
+
+You can configure the extension in `.vscode/launch.json`. See the [extension page](https://marketplace.visualstudio.com/items?itemName=KoichiSasada.vscode-rdbg) for the full list of supported options.
+
+```json .vscode/launch.json
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "rdbg",
+      "name": "Debug current file",
+      "request": "launch",
+      "script": "${file}",
+      "args": [],
+      "askParameters": true
+    }
+  ]
+}
+```
+
+## Attaching an already-running process to VSCode
+
+Use this workflow when your Ruby process is already running (for example, inside Docker) and you want to attach VSCode to it.
+
+vscode-rdbg v0.0.9 or later is required.
+
+### Using `rdbg --open=vscode`
+
+Launch your script with `rdbg --open=vscode`. rdbg opens a debug port and attempts to invoke the `code` executable to open a new VSCode window automatically:
+
+```console
+$ rdbg --open=vscode target.rb
+DEBUGGER: Debugger can attach via UNIX domain socket (/tmp/ruby-debug-sock-1000/ruby-debug-ko1-27706)
+DEBUGGER: wait for debugger connection...
+Launching: code /tmp/ruby-debug-vscode-20211014-27706-gd7e85/ /tmp/ruby-debug-vscode-20211014-27706-gd7e85/README.rb
+DEBUGGER: Connected.
+```
+
+VSCode opens and attaches to the debuggee Ruby process automatically.
+
+### Using `open vscode` from the rdbg REPL
+
+If the process is already running under rdbg, type `open vscode` at the `(rdbg)` prompt:
+
+```console
+$ rdbg target.rb
+[1, 8] in target.rb
+     1|
+=>   2| p a = 1
+     3| p b = 2
+     4| p c = 3
+     5| p d = 4
+     6| p e = 5
+     7|
+     8| __END__
+=>#0    <main> at target.rb:2
+(rdbg) open vscode    # command
+DEBUGGER: wait for debugger connection...
+DEBUGGER: Debugger can attach via UNIX domain socket (/tmp/ruby-debug-sock-1000/ruby-debug-ko1-28337)
+Launching: code /tmp/ruby-debug-vscode-20211014-28337-kg9dm/ /tmp/ruby-debug-vscode-20211014-28337-kg9dm/README.rb
+DEBUGGER: Connected.
+```
+
+## When `code` is not in PATH
+
+If the machine running the Ruby process does not have a `code` executable on `$PATH` (for example, when connecting over SSH), rdbg prints the command for you to run manually:
+
+```console
+(rdbg) open vscode
+DEBUGGER: wait for debugger connection...
+DEBUGGER: Debugger can attach via UNIX domain socket (/tmp/ruby-debug-sock-1000/ruby-debug-ko1-455)
+Launching: code /tmp/ruby-debug-vscode-20211014-455-gtjpwi/ /tmp/ruby-debug-vscode-20211014-455-gtjpwi/README.rb
+DEBUGGER: Can not invoke the command.
+Use the command-line on your terminal (with modification if you need).
+
+  code /tmp/ruby-debug-vscode-20211014-455-gtjpwi/ /tmp/ruby-debug-vscode-20211014-455-gtjpwi/README.rb
+
+If your application is running on a SSH remote host, please try:
+
+  code --remote ssh-remote+[SSH hostname] /tmp/ruby-debug-vscode-20211014-455-gtjpwi/ /tmp/ruby-debug-vscode-20211014-455-gtjpwi/README.rb
+```
+
+<Tip>
+  For SSH remote development, use the `--remote ssh-remote+[SSH hostname]` flag with the `code` command shown in the output to open the correct folder in VSCode's Remote SSH context.
+</Tip>
+
+<Note>
+  Even when VSCode cannot be launched automatically, you can still attach with `rdbg --attach` and continue debugging from the command-line REPL.
+</Note>

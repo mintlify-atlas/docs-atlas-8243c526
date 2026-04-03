@@ -1,0 +1,695 @@
+---
+title: "Environment Variables"
+description: "Configure debug.rb behavior using environment variables and the config command"
+---
+
+Every configuration option in debug.rb has two forms: an environment variable you set before launching your program, and a `config` command name you can use at runtime inside the debug console.
+
+## Using the config command
+
+Inside the debug console, use `config set` to change a setting for the current session:
+
+```console
+(rdbg) config set log_level INFO
+(rdbg) config set no_color true
+(rdbg) config <name> = <val>
+```
+
+You can also inspect settings:
+
+```console
+(rdbg) config            # show all settings with descriptions
+(rdbg) config log_level  # show current value of one setting
+(rdbg) config unset log_level  # reset to default
+(rdbg) config append skip_path /gems/  # append to an array setting
+```
+
+<Note>
+  Environment variables are read once at startup. Use `config set` to change settings during a live debug session without restarting.
+</Note>
+
+---
+
+## UI settings
+
+These options control how information is displayed in the debug console.
+
+<AccordionGroup>
+  <Accordion title="log_level — RUBY_DEBUG_LOG_LEVEL">
+    Controls the verbosity of log output. Accepts the same levels as Ruby's `Logger` standard library.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_LOG_LEVEL` |
+    | Config name | `log_level` |
+    | Default | `WARN` |
+    | Valid values | `UNKNOWN`, `FATAL`, `ERROR`, `WARN`, `INFO`, `DEBUG` |
+
+    ```bash
+    RUBY_DEBUG_LOG_LEVEL=INFO rdbg target.rb
+    ```
+
+    ```console
+    (rdbg) config set log_level INFO
+    ```
+  </Accordion>
+
+  <Accordion title="show_src_lines — RUBY_DEBUG_SHOW_SRC_LINES">
+    Number of source code lines shown when the debugger stops at a breakpoint.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_SHOW_SRC_LINES` |
+    | Config name | `show_src_lines` |
+    | Default | `10` |
+    | Type | integer |
+
+    ```bash
+    RUBY_DEBUG_SHOW_SRC_LINES=20 rdbg target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="show_src_lines_frame — RUBY_DEBUG_SHOW_SRC_LINES_FRAME">
+    Number of source code lines shown on frame operations (e.g. `up`, `down`, `frame`).
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_SHOW_SRC_LINES_FRAME` |
+    | Config name | `show_src_lines_frame` |
+    | Default | `1` |
+    | Type | integer |
+
+    ```bash
+    RUBY_DEBUG_SHOW_SRC_LINES_FRAME=5 rdbg target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="show_evaledsrc — RUBY_DEBUG_SHOW_EVALEDSRC">
+    When enabled, shows the actually evaluated source for `eval`'d code.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_SHOW_EVALEDSRC` |
+    | Config name | `show_evaledsrc` |
+    | Default | `false` |
+    | Type | boolean |
+
+    ```bash
+    RUBY_DEBUG_SHOW_EVALEDSRC=true rdbg target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="show_frames — RUBY_DEBUG_SHOW_FRAMES">
+    Number of stack frames shown when the debugger stops at a breakpoint.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_SHOW_FRAMES` |
+    | Config name | `show_frames` |
+    | Default | `2` |
+    | Type | integer |
+
+    ```bash
+    RUBY_DEBUG_SHOW_FRAMES=5 rdbg target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="use_short_path — RUBY_DEBUG_USE_SHORT_PATH">
+    When enabled, shortens paths using symbolic prefixes like `$(Gem)/foo.rb` instead of full absolute paths.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_USE_SHORT_PATH` |
+    | Config name | `use_short_path` |
+    | Default | `false` |
+    | Type | boolean |
+
+    ```bash
+    RUBY_DEBUG_USE_SHORT_PATH=true rdbg target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="no_color — RUBY_DEBUG_NO_COLOR">
+    Disables ANSI color output in the console.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_NO_COLOR` |
+    | Config name | `no_color` |
+    | Default | `false` |
+    | Type | boolean |
+
+    ```bash
+    RUBY_DEBUG_NO_COLOR=true rdbg target.rb
+    ```
+
+    ```console
+    (rdbg) config set no_color true
+    ```
+
+    <Tip>
+      You can also set the standard `NO_COLOR` environment variable (see [no-color.org](https://no-color.org/)). If `NO_COLOR` is set to a non-empty value, `RUBY_DEBUG_NO_COLOR` is automatically enabled.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="no_sigint_hook — RUBY_DEBUG_NO_SIGINT_HOOK">
+    When enabled, pressing `Ctrl-C` (SIGINT) will not suspend the program and enter the debug console.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_NO_SIGINT_HOOK` |
+    | Config name | `no_sigint_hook` |
+    | Default | `false` |
+    | Type | boolean |
+
+    ```bash
+    RUBY_DEBUG_NO_SIGINT_HOOK=true rdbg target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="no_reline — RUBY_DEBUG_NO_RELINE">
+    Disables use of the Reline library for the REPL. Falls back to Readline or basic input.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_NO_RELINE` |
+    | Config name | `no_reline` |
+    | Default | `false` |
+    | Type | boolean |
+
+    ```bash
+    RUBY_DEBUG_NO_RELINE=true rdbg target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="no_hint — RUBY_DEBUG_NO_HINT">
+    Suppresses the hint message shown at the REPL prompt.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_NO_HINT` |
+    | Config name | `no_hint` |
+    | Default | `false` |
+    | Type | boolean |
+
+    ```bash
+    RUBY_DEBUG_NO_HINT=true rdbg target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="no_lineno — RUBY_DEBUG_NO_LINENO">
+    Hides line numbers in source code listings.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_NO_LINENO` |
+    | Config name | `no_lineno` |
+    | Default | `false` |
+    | Type | boolean |
+
+    ```bash
+    RUBY_DEBUG_NO_LINENO=true rdbg target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="no_repeat — RUBY_DEBUG_NO_REPEAT">
+    When enabled, pressing Enter on an empty input does not repeat the last command.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_NO_REPEAT` |
+    | Config name | `no_repeat` |
+    | Default | `false` |
+    | Type | boolean |
+
+    ```bash
+    RUBY_DEBUG_NO_REPEAT=true rdbg target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="irb_console — RUBY_DEBUG_IRB_CONSOLE">
+    Uses IRB as the debug console instead of the built-in REPL. Enables autocompletion, multi-line input, and IRB-specific commands like `show_source`.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_IRB_CONSOLE` |
+    | Config name | `irb_console` |
+    | Default | `false` |
+    | Type | boolean |
+
+    ```bash
+    RUBY_DEBUG_IRB_CONSOLE=true rdbg target.rb
+    ```
+
+    ```console
+    (rdbg) config set irb_console true
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Control settings
+
+These options control debugger behavior around stepping, allocation tracking, and process management.
+
+<AccordionGroup>
+  <Accordion title="skip_path — RUBY_DEBUG_SKIP_PATH">
+    A colon-separated list of paths to skip when showing or entering frames. Paths can be plain strings or regular expressions wrapped in `/regexp/`.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_SKIP_PATH` |
+    | Config name | `skip_path` |
+    | Default | none |
+    | Type | path list (colon-separated) |
+
+    ```bash
+    RUBY_DEBUG_SKIP_PATH=/gems/:/vendor/ rdbg target.rb
+    ```
+
+    ```console
+    (rdbg) config append skip_path /gems/
+    ```
+  </Accordion>
+
+  <Accordion title="skip_nosrc — RUBY_DEBUG_SKIP_NOSRC">
+    Skips frames that have no associated source code.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_SKIP_NOSRC` |
+    | Config name | `skip_nosrc` |
+    | Default | `false` |
+    | Type | boolean |
+
+    ```bash
+    RUBY_DEBUG_SKIP_NOSRC=true rdbg target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="keep_alloc_site — RUBY_DEBUG_KEEP_ALLOC_SITE">
+    Enables tracking of object allocation sites. When set, `p` and `pp` will include the allocation location of objects. Uses `ObjectSpace.trace_object_allocations_start` internally.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_KEEP_ALLOC_SITE` |
+    | Config name | `keep_alloc_site` |
+    | Default | `false` |
+    | Type | boolean |
+
+    ```bash
+    RUBY_DEBUG_KEEP_ALLOC_SITE=true rdbg target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="postmortem — RUBY_DEBUG_POSTMORTEM">
+    Enables postmortem debugging mode. When an unhandled exception terminates the program, the debugger opens so you can inspect the final state.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_POSTMORTEM` |
+    | Config name | `postmortem` |
+    | Default | `false` |
+    | Type | boolean |
+
+    ```bash
+    RUBY_DEBUG_POSTMORTEM=true rdbg target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="fork_mode — RUBY_DEBUG_FORK_MODE">
+    Controls which process the debugger activates in after a `fork` call.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_FORK_MODE` |
+    | Config name | `fork_mode` |
+    | Default | `both` |
+    | Valid values | `both`, `parent`, `child` |
+
+    ```bash
+    RUBY_DEBUG_FORK_MODE=child rdbg target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="sigdump_sig — RUBY_DEBUG_SIGDUMP_SIG">
+    Sets a signal that triggers a simple thread backtrace dump to stderr. Useful for diagnosing hangs without the `sigdump` gem.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_SIGDUMP_SIG` |
+    | Config name | `sigdump_sig` |
+    | Default | `false` (disabled) |
+
+    ```bash
+    RUBY_DEBUG_SIGDUMP_SIG=SIGUSR1 rdbg target.rb
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Boot settings
+
+These options control how the debugger starts up and what it does at the first stop.
+
+<AccordionGroup>
+  <Accordion title="nonstop — RUBY_DEBUG_NONSTOP">
+    Starts the program without stopping at the beginning. Useful when you only want to stop at explicit breakpoints.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_NONSTOP` |
+    | Config name | `nonstop` |
+    | Default | `false` |
+    | Type | boolean |
+
+    ```bash
+    RUBY_DEBUG_NONSTOP=true rdbg target.rb
+    # equivalent CLI flag:
+    rdbg --nonstop target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="stop_at_load — RUBY_DEBUG_STOP_AT_LOAD">
+    Stops immediately when the debug.rb library is loaded, before any application code runs.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_STOP_AT_LOAD` |
+    | Config name | `stop_at_load` |
+    | Default | `false` |
+    | Type | boolean |
+
+    ```bash
+    RUBY_DEBUG_STOP_AT_LOAD=true ruby -r debug target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="init_script — RUBY_DEBUG_INIT_SCRIPT">
+    Path to a file containing debug commands to execute at the first stop. Equivalent to `rdbg -x FILE`.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_INIT_SCRIPT` |
+    | Config name | `init_script` |
+    | Default | none |
+
+    ```bash
+    RUBY_DEBUG_INIT_SCRIPT=./my_debug_setup.rdbg rdbg target.rb
+    # equivalent CLI flag:
+    rdbg -x ./my_debug_setup.rdbg target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="commands — RUBY_DEBUG_COMMANDS">
+    Inline debug commands to execute at the first stop. Separate multiple commands with `;;`.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_COMMANDS` |
+    | Config name | `commands` |
+    | Default | none |
+
+    ```bash
+    RUBY_DEBUG_COMMANDS="break 10;;continue" rdbg target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="no_rc — RUBY_DEBUG_NO_RC">
+    Skips loading `~/.rdbgrc` and `~/.rdbgrc.rb` at startup.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_NO_RC` |
+    | Config name | `no_rc` |
+    | Default | `false` |
+    | Type | boolean |
+
+    ```bash
+    RUBY_DEBUG_NO_RC=true rdbg target.rb
+    # equivalent CLI flag:
+    rdbg --no-rc target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="history_file — RUBY_DEBUG_HISTORY_FILE">
+    Path to the file where command history is saved between sessions.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_HISTORY_FILE` |
+    | Config name | `history_file` |
+    | Default | `${XDG_STATE_HOME-~/.local/state}/rdbg/history` |
+
+    ```bash
+    RUBY_DEBUG_HISTORY_FILE=~/.rdbg_history rdbg target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="save_history — RUBY_DEBUG_SAVE_HISTORY">
+    Maximum number of history lines to persist to the history file.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_SAVE_HISTORY` |
+    | Config name | `save_history` |
+    | Default | `10000` |
+    | Type | integer |
+
+    ```bash
+    RUBY_DEBUG_SAVE_HISTORY=500 rdbg target.rb
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Remote settings
+
+These options configure remote debugging over TCP/IP or UNIX domain sockets.
+
+<AccordionGroup>
+  <Accordion title="open — RUBY_DEBUG_OPEN">
+    Opens a remote debugging port at startup. Equivalent to `rdbg --open`.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_OPEN` |
+    | Config name | `open` |
+    | Default | none |
+
+    ```bash
+    RUBY_DEBUG_OPEN=true ruby -r debug/open target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="port — RUBY_DEBUG_PORT">
+    TCP/IP port for remote debugging. When set, the debugger listens on TCP instead of a UNIX domain socket.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_PORT` |
+    | Config name | `port` |
+    | Default | none (uses UNIX domain socket) |
+
+    ```bash
+    RUBY_DEBUG_PORT=12345 ruby -r debug/open target.rb
+    # equivalent CLI flag:
+    rdbg --open --port 12345 target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="port_range — RUBY_DEBUG_PORT_RANGE">
+    Number of ports to try sequentially if the specified port is unavailable. For example, with `port=12345` and `port_range=10`, the debugger will try 12345 through 12354.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_PORT_RANGE` |
+    | Config name | `port_range` |
+    | Default | none |
+
+    ```bash
+    RUBY_DEBUG_PORT=12345 RUBY_DEBUG_PORT_RANGE=10 rdbg --open target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="host — RUBY_DEBUG_HOST">
+    TCP/IP host address the debugger binds to.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_HOST` |
+    | Config name | `host` |
+    | Default | `127.0.0.1` |
+
+    ```bash
+    RUBY_DEBUG_HOST=0.0.0.0 RUBY_DEBUG_PORT=12345 rdbg --open target.rb
+    ```
+
+    <Warning>
+      Remote debugging traffic is **not encrypted**. Avoid binding to a public interface unless you are on a trusted network.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="sock_path — RUBY_DEBUG_SOCK_PATH">
+    Explicit path for the UNIX domain socket used in remote debugging.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_SOCK_PATH` |
+    | Config name | `sock_path` |
+    | Default | auto-generated under `sock_dir` |
+
+    ```bash
+    RUBY_DEBUG_SOCK_PATH=/tmp/my-app-debug.sock rdbg --open target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="sock_dir — RUBY_DEBUG_SOCK_DIR">
+    Directory where UNIX domain socket files are created. If not set, the debugger falls back to `XDG_RUNTIME_DIR`, a tmpdir, or `~/.rdbg-sock`.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_SOCK_DIR` |
+    | Config name | `sock_dir` |
+    | Default | none (auto-detected) |
+
+    ```bash
+    RUBY_DEBUG_SOCK_DIR=/var/run/rdbg rdbg --open target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="local_fs_map — RUBY_DEBUG_LOCAL_FS_MAP">
+    Maps remote file paths to local paths for use with remote debugging frontends. Specified as a comma-separated list of `remote:local` pairs.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_LOCAL_FS_MAP` |
+    | Config name | `local_fs_map` |
+    | Default | none |
+
+    ```bash
+    RUBY_DEBUG_LOCAL_FS_MAP="/app:/home/user/myapp" rdbg --attach 12345
+    ```
+  </Accordion>
+
+  <Accordion title="skip_bp — RUBY_DEBUG_SKIP_BP">
+    When enabled, breakpoints are skipped if no remote client is currently attached.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_SKIP_BP` |
+    | Config name | `skip_bp` |
+    | Default | `false` |
+    | Type | boolean |
+
+    ```bash
+    RUBY_DEBUG_SKIP_BP=true ruby -r debug/open_nonstop target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="cookie — RUBY_DEBUG_COOKIE">
+    A shared secret used for authentication when a client connects to the debuggee.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_COOKIE` |
+    | Config name | `cookie` |
+    | Default | none |
+
+    ```bash
+    RUBY_DEBUG_COOKIE=mysecret rdbg --open target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="session_name — RUBY_DEBUG_SESSION_NAME">
+    A name to identify this debug session. Useful when multiple debuggee processes are running and you need to distinguish them.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_SESSION_NAME` |
+    | Config name | `session_name` |
+    | Default | none |
+
+    ```bash
+    RUBY_DEBUG_SESSION_NAME=worker-1 rdbg --open target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="chrome_path — RUBY_DEBUG_CHROME_PATH">
+    Platform-specific path to the Chrome executable, used when launching Chrome DevTools integration with `rdbg --open=chrome`.
+
+    | Attribute | Value |
+    |-----------|-------|
+    | Environment variable | `RUBY_DEBUG_CHROME_PATH` |
+    | Config name | `chrome_path` |
+    | Default | none (auto-detected) |
+
+    ```bash
+    RUBY_DEBUG_CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+      rdbg --open=chrome target.rb
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Special environment variables
+
+These variables are not part of `CONFIG_SET` but affect debug.rb behavior.
+
+<AccordionGroup>
+  <Accordion title="NO_COLOR">
+    Standard environment variable from [no-color.org](https://no-color.org/). When set to a non-empty value, debug.rb automatically enables `no_color`.
+
+    ```bash
+    NO_COLOR=1 rdbg target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="RUBY_DEBUG_ENABLE">
+    When set to `0`, the debug.rb feature is completely disabled — no sessions are started, no overhead is incurred.
+
+    ```bash
+    RUBY_DEBUG_ENABLE=0 ruby -r debug target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="RUBY_DEBUG_ADDED_RUBYOPT">
+    Removes a specific value from `RUBYOPT` at startup. Set this to the same value you added to `RUBYOPT` (e.g., `-r debug/open`) to prevent it from being inherited by child processes.
+
+    ```bash
+    RUBYOPT='-r debug/open' RUBY_DEBUG_ADDED_RUBYOPT='-r debug/open' ruby target.rb
+    ```
+  </Accordion>
+
+  <Accordion title="RUBY_DEBUG_EDITOR / EDITOR">
+    Sets the editor opened by the `edit` debug command. `RUBY_DEBUG_EDITOR` takes priority over `EDITOR`.
+
+    ```bash
+    RUBY_DEBUG_EDITOR=vim rdbg target.rb
+    ```
+
+    Inside the debug console:
+
+    ```console
+    (rdbg) edit          # opens current file in $RUBY_DEBUG_EDITOR or $EDITOR
+    (rdbg) edit foo.rb   # opens foo.rb
+    ```
+  </Accordion>
+
+  <Accordion title="RUBY_DEBUG_BB">
+    When set, defines `Kernel#bb` as an alias for `Kernel#debugger`. Provides a short method name for embedding breakpoints.
+
+    ```bash
+    RUBY_DEBUG_BB=1 ruby target.rb
+    ```
+
+    ```ruby
+    # in your code
+    bb  # equivalent to debugger / binding.break
+    ```
+  </Accordion>
+</AccordionGroup>

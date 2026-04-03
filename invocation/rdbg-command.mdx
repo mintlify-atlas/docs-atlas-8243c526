@@ -1,0 +1,138 @@
+---
+title: "rdbg command"
+description: "Invoke rdbg to debug Ruby scripts and executables without modifying source code"
+---
+
+`rdbg` is the command-line interface for ruby/debug. It lets you run a Ruby program under the debugger without modifying the source code. When the program starts, rdbg suspends at the first line and opens an interactive debug console where you can set breakpoints, inspect variables, and control execution.
+
+## Basic usage
+
+Run a Ruby script the same way you would invoke `ruby`:
+
+```bash
+rdbg target.rb
+```
+
+```console
+DEBUGGER: Session start (pid: 7656)
+[1, 7] in target.rb
+=>    1| a = 1
+      2| b = 2
+      3| c = 3
+      4| d = 4
+      5| p [a, b, c, d]
+      6|
+      7| __END__
+=>#0    <main> at target.rb:1
+
+(rdbg)
+```
+
+The program suspends immediately at line 1. `(rdbg)` is the debug console prompt.
+
+## Setting breakpoints at the initial prompt
+
+Once the console is open, use the `break` command (or `b` for short) to set breakpoints before running the program:
+
+```console
+(rdbg) break 3                         # set breakpoint at line 3
+#0  BP - Line  /mnt/c/ko1/src/rb/ruby-debug/target.rb:3 (line)
+
+(rdbg) b 5                             # set breakpoint at line 5
+#1  BP - Line  /mnt/c/ko1/src/rb/ruby-debug/target.rb:5 (line)
+
+(rdbg) break                           # show all registered breakpoints
+#0  BP - Line  /mnt/c/ko1/src/rb/ruby-debug/target.rb:3 (line)
+#1  BP - Line  /mnt/c/ko1/src/rb/ruby-debug/target.rb:5 (line)
+```
+
+Then use `continue` to run the program until the next breakpoint:
+
+```console
+(rdbg) continue
+[1, 7] in target.rb
+      1| a = 1
+      2| b = 2
+=>    3| c = 3
+      4| d = 4
+      5| p [a, b, c, d]
+      6|
+      7| __END__
+=>#0    <main> at target.rb:3
+
+Stop by #0  BP - Line  /mnt/c/ko1/src/rb/ruby-debug/target.rb:3 (line)
+
+(rdbg)
+```
+
+## The -c / --command flag
+
+By default, `rdbg <name>` treats `<name>` as a Ruby script file (equivalent to `ruby <name>`). When you use `-c`, the first argument is instead treated as an executable in `PATH` and invoked directly with the debugger attached.
+
+This is how you debug executables written in Ruby — such as `rake`, `rails`, `bundle exec`, or `rspec` — without modifying any source code.
+
+<CardGroup cols={2}>
+  <Card title="Script mode (default)" icon="file">
+    `rdbg target.rb` — runs like `ruby target.rb`
+  </Card>
+  <Card title="Command mode (-c)" icon="terminal">
+    `rdbg -c rake test` — runs like `rake test` with the debugger
+  </Card>
+</CardGroup>
+
+### Examples
+
+```bash
+rdbg -c -- rails server
+rdbg -c -- bundle exec ruby foo.rb
+rdbg -c -- bundle exec rake test
+rdbg -c -- ruby target.rb   # same as: rdbg target.rb
+```
+
+<Note>
+  If you use Bundler (`bundle` executable), you must add `gem 'debug'` to your `Gemfile`.
+</Note>
+
+## The -- separator
+
+`--` separates options intended for `rdbg` from arguments passed to the target command. Without it, `rdbg` may misinterpret the target's flags as its own.
+
+<Warning>
+  `rdbg -c rake -T` is parsed as `rdbg -c -T -- rake`, which is incorrect. Always use `--` to separate rdbg flags from the command and its options:
+
+  ```bash
+  rdbg -c -- rake -T
+  ```
+</Warning>
+
+## Suspending with Ctrl-C
+
+While the program is running under `rdbg`, you can press **Ctrl-C** (SIGINT) at any time to suspend execution and open the debug console. This is useful for inspecting a program that appears to be hanging or to find out what it is currently doing.
+
+```console
+^C
+DEBUGGER: Interrupt!
+[12, 20] in target.rb
+...
+(rdbg)
+```
+
+## Executing a debug command at startup with -e
+
+Use `-e` to run a debug command automatically when the session starts, before handing control to you:
+
+```bash
+rdbg -e 'break 10' target.rb
+```
+
+This sets a breakpoint at line 10 immediately when the session opens, then suspends at line 1 as normal. Multiple commands can be passed by using multiple `-e` flags or by separating them with `;;`.
+
+## Quick reference
+
+| Invocation | Equivalent |
+|---|---|
+| `rdbg target.rb foo bar` | `ruby target.rb foo bar` |
+| `rdbg -- -r foo -e bar` | `ruby -r foo -e bar` |
+| `rdbg -c rake test` | `rake test` |
+| `rdbg -c -- rake test -t` | `rake test -t` |
+| `rdbg -c bundle exec rake test` | `bundle exec rake test` |

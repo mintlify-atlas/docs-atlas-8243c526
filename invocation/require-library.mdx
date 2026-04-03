@@ -1,0 +1,113 @@
+---
+title: "Requiring debug libraries"
+description: "Start debugging sessions by requiring debug libraries in your program"
+---
+
+You can start a debugging session without using the `rdbg` command by requiring one of the debug libraries directly. Each library corresponds to a specific `rdbg` invocation mode.
+
+## The four require options
+
+| Require | Equivalent rdbg invocation | Behavior |
+|---|---|---|
+| `require 'debug'` | `rdbg --nonstop --no-sigint-hook` | Loads the debugger but does not stop at program start and does not intercept Ctrl-C. Breakpoints set with `binding.break` still work. |
+| `require 'debug/start'` | `rdbg` | Loads the debugger and suspends at the beginning of the program, opening the debug console. |
+| `require 'debug/open'` | `rdbg --open` | Opens a remote debugging port (UNIX domain socket by default) and suspends at program start, waiting for a debugger to attach. |
+| `require 'debug/open_nonstop'` | `rdbg --open --nonstop` | Opens a remote debugging port without stopping the program. Useful as a backdoor into a running application. |
+
+<Warning>
+  `require 'debug/open_nonstop'` opens a network socket that any process with access can attach to. Use it carefully — it can become a security vulnerability in production environments.
+</Warning>
+
+## Using the -r flag
+
+You can load any of these libraries via Ruby's `-r` command-line option without modifying your source code:
+
+```bash
+ruby -r debug/start target.rb
+```
+
+<Tabs>
+  <Tab title="debug">
+    ```bash
+    ruby -r debug target.rb
+    ```
+    Loads the debugger in nonstop mode. `binding.break` calls will still pause execution.
+  </Tab>
+  <Tab title="debug/start">
+    ```bash
+    ruby -r debug/start target.rb
+    ```
+    Suspends at the start of `target.rb` and opens the interactive debug console.
+  </Tab>
+  <Tab title="debug/open">
+    ```bash
+    ruby -r debug/open target.rb
+    ```
+    Opens a remote debugging port and waits for a client to attach with `rdbg --attach`.
+  </Tab>
+  <Tab title="debug/open_nonstop">
+    ```bash
+    ruby -r debug/open_nonstop target.rb
+    ```
+    Opens a remote debugging port and runs the program without pausing.
+  </Tab>
+</Tabs>
+
+## TCP/IP port with RUBY_DEBUG_PORT
+
+By default, `require 'debug/open'` and `require 'debug/open_nonstop'` use a UNIX domain socket. To use TCP/IP instead, set the `RUBY_DEBUG_PORT` environment variable to a port number:
+
+```bash
+RUBY_DEBUG_PORT=12345 ruby target.rb
+```
+
+Then attach from a remote machine:
+
+```bash
+rdbg --attach 12345
+```
+
+## Debugger API methods
+
+After loading `debug/session`, you can start or open a debug session programmatically using the `DEBUGGER__` module. This is useful when you want to specify debug configuration options directly in your code.
+
+<ParamField path="method" type="DEBUGGER__.start(**kw)">
+  Start a debug session with a local console. Accepts configuration keyword arguments.
+</ParamField>
+
+<ParamField path="method" type="DEBUGGER__.open(**kw)">
+  Open a remote debug port. Without configuration options, defaults to a UNIX domain socket.
+</ParamField>
+
+<ParamField path="method" type="DEBUGGER__.open_unix(**kw)">
+  Open a remote debug port explicitly using a UNIX domain socket.
+</ParamField>
+
+<ParamField path="method" type="DEBUGGER__.open_tcp(**kw)">
+  Open a remote debug port using TCP/IP.
+</ParamField>
+
+### Example: starting a local session with configuration
+
+```ruby
+require 'debug/session'
+
+DEBUGGER__.start(no_color: true,    # disable colorize
+                 log_level: 'INFO') # change log level to INFO
+
+# your application code follows
+```
+
+### Example: opening a remote port with options
+
+```ruby
+require 'debug/session'
+
+DEBUGGER__.open(nonstop: true)  # open port without stopping at program start
+
+# your application code follows
+```
+
+<Note>
+  Keyword arguments passed to `DEBUGGER__.start` and `DEBUGGER__.open` correspond to the same configuration options available as environment variables (for example, `no_color: true` is equivalent to `RUBY_DEBUG_NO_COLOR=true`).
+</Note>

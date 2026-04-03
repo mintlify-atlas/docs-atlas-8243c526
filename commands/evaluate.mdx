@@ -1,0 +1,132 @@
+---
+title: "Evaluate Commands"
+description: "Evaluate Ruby expressions in the current debugging context"
+---
+
+The evaluate commands let you inspect and interact with your program's state directly from the debug console.
+
+## Commands
+
+<AccordionGroup>
+  <Accordion title="p <expr>">
+    Evaluates `<expr>` on the current frame, printing the result using `p`.
+
+    ```console
+    (rdbg) p a
+    1
+    (rdbg) p [a, b, c]
+    [1, 2, 3]
+    ```
+  </Accordion>
+
+  <Accordion title="pp <expr>">
+    Evaluates `<expr>` on the current frame, printing the result using `pp` (pretty-print).
+
+    ```console
+    (rdbg) pp { name: "Alice", age: 30 }
+    {name: "Alice", age: 30}
+    ```
+  </Accordion>
+
+  <Accordion title="eval <expr>">
+    Evaluates `<expr>` on the current frame. Use this when you want to explicitly evaluate an expression without printing with `p` or `pp`.
+
+    ```console
+    (rdbg) eval foo.bar
+    ```
+  </Accordion>
+
+  <Accordion title="irb">
+    Activates and switches to the `irb:rdbg` console. See [IRB integration](#irb-integration-v19) below.
+
+    ```console
+    (rdbg) irb
+    irb:rdbg(main):001>
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Expression evaluation without a command prefix
+
+Any input that does not start with a recognized debug command is treated as a Ruby expression and evaluated as if you had typed `pp <expr>`.
+
+```console
+(rdbg) foo.bar        # same as: pp foo.bar
+"result"
+(rdbg) @items.count   # same as: pp @items.count
+42
+```
+
+<Warning>
+  Single-letter local variables such as `i`, `b`, `n`, and `c` overlap with debug command names (`info`, `break`, `next`, `continue`). Entering `i` at the prompt runs the `info` command, not `pp i`. Use `p i` or `eval i` to evaluate those variables instead.
+</Warning>
+
+For consistency, the author of debug.rb recommends always using `p`, `pp`, or `eval` explicitly rather than relying on the bare-expression shortcut.
+
+## IRB integration (v1.9+)
+
+Starting from version `v1.9`, you can use IRB as the debug console. Activate it with the `irb` command.
+
+### Features
+
+<CardGroup cols={2}>
+  <Card title="Autocompletion" icon="wand-magic-sparkles">
+    Tab-completion for methods, variables, and constants in the current scope.
+  </Card>
+  <Card title="Multi-line input" icon="list">
+    Write multi-line Ruby expressions the same way you would in a normal IRB session.
+  </Card>
+  <Card title="show_source / show_doc" icon="book-open">
+    Access IRB commands not available in the plain debug console, including `show_source` and `show_doc`.
+  </Card>
+  <Card title="Configurable aliases" icon="sliders">
+    Use [IRB command aliases](https://docs.ruby-lang.org/en/master/IRB.html#module-IRB-label-Command+Aliases) to customize your workflow.
+  </Card>
+</CardGroup>
+
+### Prompt
+
+Once activated, the prompt changes from `(rdbg)` to:
+
+```console
+irb:rdbg(main):001>
+```
+
+### Enabling IRB console
+
+<Tabs>
+  <Tab title="Environment variable">
+    Set the environment variable before starting your session:
+
+    ```bash
+    RUBY_DEBUG_IRB_CONSOLE=true rdbg target.rb
+    ```
+  </Tab>
+  <Tab title="~/.rdbgrc">
+    Add the following line to `~/.rdbgrc` to make IRB the default for all sessions:
+
+    ```
+    config set irb_console 1
+    ```
+  </Tab>
+  <Tab title="During a session">
+    Switch to IRB at any point in a running session:
+
+    ```console
+    (rdbg) irb
+    irb:rdbg(main):001>
+    ```
+  </Tab>
+</Tabs>
+
+### Disabling IRB console in a session
+
+To switch back to the standard debug console during an active session:
+
+```console
+irb:rdbg(main):001> config set irb_console 0
+```
+
+<Note>
+  The `irb_console` configuration option (`RUBY_DEBUG_IRB_CONSOLE` environment variable) defaults to `false`. You only need to set it explicitly if you want IRB as your default console.
+</Note>
